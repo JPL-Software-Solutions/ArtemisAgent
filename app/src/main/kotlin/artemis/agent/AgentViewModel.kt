@@ -123,9 +123,7 @@ class AgentViewModel(application: Application) :
     var lastAttemptedHost: String = ""
 
     val isIdle: Boolean
-        get() =
-            connectionStatus.value == ConnectionStatus.NotConnected ||
-                connectionStatus.value == ConnectionStatus.Failed
+        get() = connectionStatus.value.isIdle
 
     val isConnected: Boolean
         get() = !isIdle && connectionStatus.value != ConnectionStatus.Connecting
