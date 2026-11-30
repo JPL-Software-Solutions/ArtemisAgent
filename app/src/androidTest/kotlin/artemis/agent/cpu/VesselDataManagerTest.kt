@@ -20,16 +20,16 @@ class VesselDataManagerTest {
     @Test
     fun countTest() {
         assert(vesselDataManager.externalCount > 0)
-        assertEquals(vesselDataManager.externalCount + 1, vesselDataManager.count)
+        assertEquals(vesselDataManager.count, vesselDataManager.externalCount + 1)
     }
 
     @Test
     fun reconcileTest() {
-        assertEquals(vesselDataManager.reconcileIndex(-1), 0)
+        assertEquals(0, vesselDataManager.reconcileIndex(-1))
         repeat(vesselDataManager.count) { index ->
-            assertEquals(vesselDataManager.reconcileIndex(index), index)
+            assertEquals(index, vesselDataManager.reconcileIndex(index))
         }
-        assertEquals(vesselDataManager.reconcileIndex(vesselDataManager.count), 0)
+        assertEquals(0, vesselDataManager.reconcileIndex(vesselDataManager.count))
     }
 
     private companion object {
