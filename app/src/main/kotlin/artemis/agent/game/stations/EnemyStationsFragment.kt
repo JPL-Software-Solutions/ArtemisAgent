@@ -67,17 +67,14 @@ class EnemyStationsFragment : Fragment(R.layout.enemy_stations_fragment) {
 
             entryBinding.enemyNameLabel.text = entry.obj.name.value
             root.setOnClickListener {
-                viewModel.apply {
-                    activateHaptic()
-                    playSound(SoundEffect.BEEP_2)
-                    sendToServer(
-                        CommsOutgoingPacket(
-                            entry.obj,
-                            BaseMessage.StandByForDockingOrCeaseOperation,
-                            vesselData,
-                        )
-                    )
-                }
+                viewModel.hapticAndSound(sound = SoundEffect.BEEP_2)
+                viewModel.sendToServer(
+                    CommsOutgoingPacket(
+                        entry.obj,
+                        BaseMessage.StandByForDockingOrCeaseOperation,
+                        viewModel.vesselData,
+                    ),
+                )
             }
 
             entryBinding.enemyShieldLabel.text =
@@ -97,7 +94,11 @@ class EnemyStationsFragment : Fragment(R.layout.enemy_stations_fragment) {
 
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): EnemyStationViewHolder =
             EnemyStationViewHolder(
-                EnemyStationEntryBinding.inflate(LayoutInflater.from(parent.context), parent, false)
+                EnemyStationEntryBinding.inflate(
+                    LayoutInflater.from(parent.context),
+                    parent,
+                    false,
+                ),
             )
 
         override fun onBindViewHolder(holder: EnemyStationViewHolder, position: Int) {

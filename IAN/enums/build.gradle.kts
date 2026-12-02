@@ -1,18 +1,15 @@
 import artemis.agent.gradle.configure
 import artemis.agent.gradle.configureTests
-import artemis.agent.gradle.dependsOnKonsist
 
 plugins {
     alias(conventions.plugins.ian.library)
     alias(conventions.plugins.fixtures)
-    id("info.solidsoft.pitest")
+    alias(conventions.plugins.pitest)
 }
 
 configureTests()
 
 pitest.configure(rootPackage = "com.walkertribe.ian.enums", threads = 2)
-
-dependsOnKonsist()
 
 dependencies {
     api(projects.ian.util)
@@ -22,8 +19,6 @@ dependencies {
     testImplementation(testFixtures(projects.ian.util))
     testImplementation(libs.bundles.ian.enums.test)
     testRuntimeOnly(libs.bundles.ian.test.runtime)
-
-    pitest(libs.bundles.arcmutate)
 
     pitest(testFixtures(projects.ian.util))
 }

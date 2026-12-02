@@ -31,6 +31,9 @@ dependencies {
     runtimeOnly(libs.gradle)
 
     constraints {
+        runtimeOnly(libs.commons.codec) {
+            because("Version 1.23.0 patches a high-level security vulnerability")
+        }
         runtimeOnly(libs.commons.lang3) {
             because("Version 3.18 fixes an uncontrolled recursion error")
         }
@@ -45,6 +48,15 @@ dependencies {
         }
         runtimeOnly(libs.bouncycastle) {
             because("Version 1.84 patches five moderate security vulnerabilities")
+        }
+        runtimeOnly(libs.asm) {
+            because("Version 9.11.1 patches four medium-level security vulnerabilities")
+        }
+        detekt(libs.kotlin.stdlib) {
+            because("Detekt CLI uses outdated, deprecated Kotlin version")
+        }
+        ktfmt(libs.guava) {
+            because("Version 33.7.2-android patches a high-level security vulnerability")
         }
     }
 }

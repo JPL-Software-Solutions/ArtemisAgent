@@ -7,6 +7,8 @@ import androidx.test.filters.LargeTest
 import artemis.agent.AgentViewModel
 import artemis.agent.MainActivity
 import artemis.agent.R
+import artemis.agent.cpu.AgentConfig
+import artemis.agent.cpu.SoundManager
 import artemis.agent.isCheckedIf
 import artemis.agent.isDisplayedWithText
 import artemis.agent.isEnabledIf
@@ -24,7 +26,6 @@ import com.kaspersky.kaspresso.testcases.core.testcontext.TestContext
 import io.github.kakaocup.kakao.text.KTextView
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
-import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import kotlin.random.Random
 import org.junit.Rule
 import org.junit.Test
@@ -45,15 +46,13 @@ class PersonalSettingsFragmentTest : TestCase() {
         testWithSettings(false) { SettingsPageScreen.backFromSubmenu() }
     }
 
-    @OptIn(ExperimentalAtomicApi::class)
     private inline fun testWithSettings(
         shouldTestSettings: Boolean,
         crossinline closeSubmenu: () -> Unit,
     ) {
         run {
             mainScreenTest {
-                val themeIndex = ThemeResInitializer.themeIndex.load()
-                val threeDigits = AtomicBoolean()
+                val themeIndex = ThemeResInitializer.themeIndex.value
                 val soundVolume = AtomicInteger()
                 val soundsMuted = AtomicBoolean()
                 val hapticsEnabled = AtomicBoolean()
@@ -61,11 +60,10 @@ class PersonalSettingsFragmentTest : TestCase() {
                 step("Fetch settings") {
                     activityScenarioRule.scenario.onActivity { activity ->
                         val viewModel = activity.viewModels<AgentViewModel>().value
-                        threeDigits.lazySet(viewModel.threeDigitDirections)
                         soundVolume.lazySet(
-                            (viewModel.volume * AgentViewModel.VOLUME_SCALE).toInt()
+                            (viewModel.soundManager.volume * SoundManager.VOLUME_SCALE).toInt(),
                         )
-                        soundsMuted.lazySet(viewModel.soundsMuted)
+                        soundsMuted.lazySet(viewModel.soundManager.isMuted)
                         hapticsEnabled.lazySet(viewModel.hapticsEnabled)
                     }
                 }
@@ -74,7 +72,7 @@ class PersonalSettingsFragmentTest : TestCase() {
                 scenario(SettingsSubmenuOpenScenario.Personal)
 
                 testThemeSetting(themeIndex)
-                testThreeDigitsSetting(shouldTestSettings, threeDigits.get())
+                testThreeDigitsSetting(shouldTestSettings, AgentConfig.threeDigitDirections)
                 testSoundVolume(shouldTestSettings, soundVolume.get(), soundsMuted.get())
 
                 SettingsPageScreen.Personal {
@@ -127,7 +125,7 @@ class PersonalSettingsFragmentTest : TestCase() {
 
                             step("Test UI") {
                                 threeDigitDirectionsTitle.isDisplayedWithText(
-                                    R.string.three_digit_directions
+                                    R.string.three_digit_directions,
                                 )
                                 threeDigitDirectionsButton {
                                     isCompletelyDisplayed()
@@ -137,7 +135,7 @@ class PersonalSettingsFragmentTest : TestCase() {
                                     device.targetContext.getString(
                                         R.string.direction,
                                         "0".repeat(if (showingThree) 3 else 1),
-                                    )
+                                    ),
                                 )
                             }
                         }

@@ -1,4 +1,5 @@
 [versions]
+agp = "9.5.3"
 androidx-activity = "1.13.0"
 androidx-annotation = "1.11.0"
 androidx-appcompat = "1.8.0"
@@ -6,7 +7,7 @@ androidx-constraintlayout = "2.2.2"
 androidx-core = "1.19.1"
 androidx-datastore = "1.3.0"
 androidx-fragment = "1.9.1"
-androidx-lifecycle = "2.11.0"
+androidx-lifecycle = "2.11.1"
 androidx-recyclerview = "1.4.0"
 androidx-splashscreen = "1.2.0"
 androidx-startup = "1.2.0"
@@ -17,18 +18,17 @@ androidx-test-runner = "1.7.0"
 androidx-test-orchestrator = "1.6.1"
 app-review = "2.0.2"
 app-update = "2.1.0"
-arcmutate-base = "1.7.2"
-arcmutate-git = "2.4.0"
+arcmutate-base = "1.7.3"
+arcmutate-git = "2.4.1"
 arcmutate-kotlin = "1.5.2"
 crashlytics-plugin = "3.0.8"
-dependency-analysis = "3.20.0"
+dependency-analysis = "3.21.0"
 desugar = "2.1.5"
 detekt = "1.23.8"
 espresso = "3.7.0"
-firebase-bom = "35.1.0"
+firebase-bom = "35.2.0"
 git-hooks = "0.0.2"
-google-services = "4.5.0"
-gradle = "9.5.0"
+google-services = "4.6.0"
 gradle-pitest = "1.19.0"
 hamcrest = "3.0"
 jspecify = "1.0.1"
@@ -39,32 +39,33 @@ konnection = "1.4.5"
 konsist = "0.18.1"
 korlibs-serialization = "6.0.1"
 korlibs-string = "6.0.0"
-kotest = "6.2.6"
+kotest = "6.2.7"
 kotest-arbs = "2.1.2"
 kotlin = "2.4.21"
+kotlin-atomicfu = "0.33.0"
 kotlin-coroutines = "1.11.0"
-kotlin-io = "0.9.1"
-kotlin-serialization = "1.12.0"
+kotlin-io = "0.9.3"
+kotlin-serialization = "1.13.0"
 kotlinpoet = "2.4.0"
 kover = "0.9.11"
-ksp = "2.3.12"
-ktfmt = "0.27.0"
-ktor = "3.6.1"
+ksp = "2.3.14"
+ktfmt = "0.29.0"
+ktor = "3.6.2"
 leakcanary = "2.14"
 lint-security = "1.0.4"
 markwon = "4.6.2"
 material = "1.14.0"
-mockk = "1.14.11"
+mockk = "1.14.13"
 okio = "3.18.2"
 perf-plugin = "2.0.2"
 play-services-tasks = "18.4.1"
 process-phoenix = "3.0.0"
 protobuf = "4.36.2"
-protobuf-plugin = "0.10.0"
+protobuf-plugin = "0.10.1"
 task-tree = "4.0.2"
 
 [libraries]
-gradle = { module = "com.android.tools.build:gradle", version.ref = "gradle" }
+gradle = { module = "com.android.tools.build:gradle", version.ref = "agp" }
 kotlin-gradle-plugin = { module = "org.jetbrains.kotlin:kotlin-gradle-plugin", version.ref = "kotlin" }
 gradle-pitest = { module = "info.solidsoft.gradle.pitest:gradle-pitest-plugin", version.ref = "gradle-pitest" }
 
@@ -77,6 +78,7 @@ javax-inject = { module = "javax.inject:javax.inject", version = "1" }
 
 kotlin-stdlib = { module = "org.jetbrains.kotlin:kotlin-stdlib", version.ref = "kotlin" }
 kotlin-reflect = { module = "org.jetbrains.kotlin:kotlin-reflect", version.ref = "kotlin" }
+kotlinx-atomicfu = { module = "org.jetbrains.kotlinx:atomicfu", version.ref = "kotlin-atomicfu" }
 kotlinx-coroutines = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "kotlin-coroutines" }
 kotlinx-coroutines-play = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-play-services", version.ref = "kotlin-coroutines" }
 kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "kotlin-coroutines" }
@@ -185,7 +187,9 @@ arcmutate-kotlin = { module = "com.arcmutate:pitest-kotlin-plugin", version.ref 
 konsist = { module = "com.lemonappdev:konsist", version.ref = "konsist" }
 
 accessibility-test-framework = { module = "com.google.android.apps.common.testing.accessibility.framework:accessibility-test-framework", version = "latest.release" }
+asm = { module = "org.ow2.asm:asm", version = "latest.release" }
 bouncycastle = { module = "org.bouncycastle:bcpkix-jdk18on", version = "latest.release" }
+commons-codec = { module = "commons-codec:commons-codec", version = "latest.release" }
 commons-lang3 = { module = "org.apache.commons:commons-lang3", version = "latest.release" }
 freemarker = { module = "org.freemarker:freemarker", version = "latest.release" }
 guava = { module = "com.google.guava:guava", version = "latest.release" }
@@ -215,6 +219,7 @@ build-logic-api = [
 
 app = [
     "kotlin-stdlib",
+    "kotlinx-atomicfu",
     "kotlinx-coroutines",
     "kotlinx-coroutines-play",
     "activity",

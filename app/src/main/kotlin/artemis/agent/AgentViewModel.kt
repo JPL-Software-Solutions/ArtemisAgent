@@ -2,7 +2,6 @@ package artemis.agent
 
 import android.app.Application
 import android.content.Context
-import android.media.MediaPlayer
 import android.os.Build
 import android.os.Vibrator
 import android.os.VibratorManager
@@ -12,6 +11,8 @@ import androidx.core.content.getSystemService
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import artemis.agent.UserSettingsOuterClass.UserSettings
+import artemis.agent.cpu.AgentConfig
+import artemis.agent.cpu.AgentConstants
 import artemis.agent.cpu.BiomechManager
 import artemis.agent.cpu.CPU
 import artemis.agent.cpu.EnemiesManager
@@ -19,6 +20,7 @@ import artemis.agent.cpu.MiscManager
 import artemis.agent.cpu.MissionManager
 import artemis.agent.cpu.RoutingGraph
 import artemis.agent.cpu.RoutingGraph.Companion.calculateRouteCost
+import artemis.agent.cpu.SoundManager
 import artemis.agent.cpu.VesselDataManager
 import artemis.agent.cpu.listeners
 import artemis.agent.game.GameFragment
@@ -81,7 +83,6 @@ import java.lang.ref.WeakReference
 import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.ConcurrentSkipListMap
-import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
@@ -109,7 +110,7 @@ class AgentViewModel(application: Application) :
                     enemiesManager.listeners +
                     missionManager.listeners +
                     biomechManager.listeners +
-                    miscManager.listeners
+                    miscManager.listeners,
             )
         }
     }
@@ -134,9 +135,6 @@ class AgentViewModel(application: Application) :
     val isScanningUDP: MutableSharedFlow<Boolean> by lazy {
         MutableSharedFlow(replay = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
     }
-    var showingNetworkInfo: Boolean = false
-    var alwaysScanPublicBroadcasts: Boolean = true
-        private set
 
     // Saved copy of address bar text in connect fragment
     var addressBarText: String = ""
@@ -363,10 +361,6 @@ class AgentViewModel(application: Application) :
     }
     private var updateJob: Job? = null
 
-    // Determines whether directions are shown as padded three-digit numbers
-    var threeDigitDirections = true
-        private set
-
     // Haptics
     private val vibrator =
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -392,11 +386,7 @@ class AgentViewModel(application: Application) :
     val helpTopicIndex: MutableStateFlow<Int> by lazy { MutableStateFlow(HelpFragment.MENU) }
 
     // Various numerical settings
-    var port: Int = DEFAULT_PORT
-    var updateObjectsInterval: Int = DEFAULT_UPDATE_INTERVAL
-    var connectTimeout: Int = DEFAULT_CONNECT_TIMEOUT
-    var scanTimeout: Int = DEFAULT_SCAN_TIMEOUT
-    var heartbeatTimeout: Int = DEFAULT_HEARTBEAT_TIMEOUT
+    var heartbeatTimeout: Int = AgentConstants.DEFAULT_HEARTBEAT_TIMEOUT
         set(value) {
             field = value
             if (isConnected) {
@@ -408,7 +398,7 @@ class AgentViewModel(application: Application) :
 
     // UDP server discovery requester
     private val serverDiscoveryRequester: ServerDiscoveryRequester
-        get() = ServerDiscoveryRequester(listener = this, timeout = scanTimeout.seconds)
+        get() = ServerDiscoveryRequester(listener = this, timeout = AgentConfig.scanTimeout.seconds)
 
     // Artemis version
     var version: Version = Version.DEFAULT
@@ -423,19 +413,7 @@ class AgentViewModel(application: Application) :
         get() = vesselDataManager.vesselData
 
     // Sound effects players
-    private val playSounds: Boolean
-        get() = volume > 0f && !soundsMuted
-
-    private val sounds: MutableList<MediaPlayer?> =
-        SoundEffect.entries
-            .map { MediaPlayer.create(application.applicationContext, it.soundId) }
-            .toMutableList()
-    var volume: Float = 1f
-        set(value) {
-            field = value / VOLUME_SCALE
-        }
-
-    var soundsMuted: Boolean = false
+    val soundManager = SoundManager(application.applicationContext)
 
     /** Populates the RecyclerView in the route fragment. */
     private suspend fun calculateRoute() {
@@ -495,7 +473,7 @@ class AgentViewModel(application: Application) :
         entry.obj.id.let { id -> allyShips.containsKey(id) || livingStations.containsKey(id) }
 
     fun formattedHeading(heading: Int): String =
-        heading.toString().padStart(if (threeDigitDirections) PADDED_ZEROES else 0, '0')
+        heading.toString().padStart(if (AgentConfig.threeDigitDirections) PADDED_ZEROES else 0, '0')
 
     /**
      * Calculates the heading from the player ship to the given object and formats it as a string.
@@ -511,7 +489,7 @@ class AgentViewModel(application: Application) :
 
     /** Selects a player ship by its index. */
     fun selectShip(index: Int) {
-        playSound(SoundEffect.CONFIRMATION)
+        soundManager.play(SoundEffect.CONFIRMATION)
         cpu.launch {
             if (shipIndex.value != index) {
                 playerChange = true
@@ -535,7 +513,7 @@ class AgentViewModel(application: Application) :
     fun connectToServer() {
         disconnectFromServer(resetUrl = false)
         connectionStatus.value = ConnectionStatus.Connecting
-        playSound(SoundEffect.CONFIRMATION)
+        soundManager.play(SoundEffect.CONFIRMATION)
     }
 
     /**
@@ -550,8 +528,8 @@ class AgentViewModel(application: Application) :
             val connected =
                 networkInterface.connect(
                     host = url,
-                    port = port,
-                    timeout = connectTimeout.seconds,
+                    port = AgentConfig.port,
+                    timeout = AgentConfig.connectTimeout.seconds,
                 )
             lastAttemptedHost = url
             attemptingConnection = false
@@ -560,7 +538,7 @@ class AgentViewModel(application: Application) :
                 networkInterface.start()
             } else {
                 connectionStatus.value = ConnectionStatus.Failed
-                playSound(SoundEffect.DISCONNECTED)
+                soundManager.play(SoundEffect.DISCONNECTED)
             }
         }
     }
@@ -570,7 +548,7 @@ class AgentViewModel(application: Application) :
         playerChange = false
         endGame()
         if (resetUrl) {
-            playSound(SoundEffect.DISCONNECTED)
+            soundManager.play(SoundEffect.DISCONNECTED)
             connectedUrl.value = ""
             shipIndex.value = -1
         }
@@ -586,16 +564,6 @@ class AgentViewModel(application: Application) :
         }
     }
 
-    /** Plays a sound effect if sound effects are enabled. */
-    fun playSound(sound: SoundEffect) {
-        if (playSounds) {
-            sounds[sound.ordinal]?.also { player ->
-                player.setVolume(volume, volume)
-                player.start()
-            }
-        }
-    }
-
     fun activateHaptic(effect: HapticEffect = HapticEffect.CLICK) {
         if (!hapticsEnabled) return
 
@@ -604,6 +572,14 @@ class AgentViewModel(application: Application) :
         } else {
             @Suppress("DEPRECATION") vibrator?.vibrate(effect.duration)
         }
+    }
+
+    fun hapticAndSound(
+        haptic: HapticEffect = HapticEffect.CLICK,
+        sound: SoundEffect = SoundEffect.BEEP_2,
+    ) {
+        activateHaptic(haptic)
+        soundManager.play(sound)
     }
 
     fun hideKeyboard(rootView: View) {
@@ -619,8 +595,8 @@ class AgentViewModel(application: Application) :
         cpu.launch {
             try {
                 serverDiscoveryRequester.run(
-                    broadcastAddress?.takeUnless { alwaysScanPublicBroadcasts }
-                        ?: ServerDiscoveryRequester.DEFAULT_BROADCAST_ADDRESS
+                    broadcastAddress?.takeUnless { AgentConfig.alwaysScanPublicBroadcasts }
+                        ?: ServerDiscoveryRequester.DEFAULT_BROADCAST_ADDRESS,
                 )
             } catch (_: Exception) {
                 isScanningUDP.emit(false)
@@ -785,7 +761,7 @@ class AgentViewModel(application: Application) :
         ordnanceUpdated.value = false
 
         val flashTime = startTime % SECONDS_TO_MILLIS
-        val flashOn = flashTime < FLASH_INTERVAL
+        val flashOn = flashTime < AgentConstants.FLASH_INTERVAL
 
         val stationShieldPercents = livingStationNameIndex.mapNotNull {
             livingStations[it.value]?.let { station ->
@@ -848,7 +824,7 @@ class AgentViewModel(application: Application) :
                 allyShipList.forEach { ship -> if (ship != ally) add(ship.obj) }
 
                 addAll(players.values)
-            }
+            },
         )
 
         missionManager.missions.tryEmit(missionList)
@@ -863,7 +839,7 @@ class AgentViewModel(application: Application) :
         enemiesManager.selectionIndex.tryEmit(
             selectedEnemyEntry?.let { entry ->
                 scannedEnemies.indexOfFirst { it.enemy == entry.enemy }
-            } ?: -1
+            } ?: -1,
         )
 
         gamePages.value = pagesWithFlash
@@ -941,8 +917,9 @@ class AgentViewModel(application: Application) :
         delay(
             maxOf(
                 Duration.ZERO,
-                (updateObjectsInterval + startTime - System.currentTimeMillis()).milliseconds,
-            )
+                (AgentConfig.updateObjectsInterval + startTime - System.currentTimeMillis())
+                    .milliseconds,
+            ),
         )
     }
 
@@ -994,7 +971,7 @@ class AgentViewModel(application: Application) :
     @Listener
     fun onConnect(@Suppress("UNUSED_PARAMETER") event: ConnectionEvent.Success) {
         connectionStatus.value = ConnectionStatus.Connected
-        playSound(SoundEffect.CONNECTED)
+        soundManager.play(SoundEffect.CONNECTED)
 
         if (lastAttemptedHost != connectedUrl.value) {
             connectedUrl.value = lastAttemptedHost
@@ -1016,15 +993,15 @@ class AgentViewModel(application: Application) :
     @Listener
     fun onHeartbeatLost(@Suppress("UNUSED_PARAMETER") event: ConnectionEvent.HeartbeatLost) {
         connectionStatus.value = ConnectionStatus.HeartbeatLost
-        playSound(SoundEffect.HEARTBEAT_LOST)
+        soundManager.play(SoundEffect.HEARTBEAT_LOST)
     }
 
     @Listener
     fun onHeartbeatRegained(
-        @Suppress("UNUSED_PARAMETER") event: ConnectionEvent.HeartbeatRegained
+        @Suppress("UNUSED_PARAMETER") event: ConnectionEvent.HeartbeatRegained,
     ) {
         connectionStatus.value = ConnectionStatus.Connected
-        playSound(SoundEffect.BEEP_2)
+        soundManager.play(SoundEffect.BEEP_2)
     }
 
     @Listener
@@ -1106,23 +1083,15 @@ class AgentViewModel(application: Application) :
     override fun onCleared() {
         disconnectFromServer(resetUrl = false)
         networkInterface.dispose()
-
-        volume = 0f
-        sounds.forEach { it?.release() }
-        sounds.clear()
+        soundManager.dispose()
     }
 
-    @OptIn(ExperimentalAtomicApi::class)
     fun updateFromSettings(settings: UserSettings) {
         vesselDataManager.index = settings.vesselDataLocationValue
-        port = settings.serverPort
-        updateObjectsInterval = settings.updateInterval
 
-        connectTimeout = settings.connectionTimeoutSeconds
-        scanTimeout = settings.scanTimeoutSeconds
         heartbeatTimeout = settings.serverTimeoutSeconds
-        showingNetworkInfo = settings.showNetworkInfo
-        alwaysScanPublicBroadcasts = settings.alwaysScanPublic
+
+        AgentConfig.updateFromSettings(settings)
 
         missionManager.updateFromSettings(settings)
 
@@ -1165,26 +1134,20 @@ class AgentViewModel(application: Application) :
         mineClearance = settings.mineClearance
         typhonClearance = settings.typhonClearance
 
-        threeDigitDirections = settings.threeDigitDirections
-        volume = settings.soundVolume.toFloat()
-        soundsMuted = settings.soundMuted
+        soundManager.updateFromSettings(settings)
         hapticsEnabled = settings.hapticsEnabled
 
         val oldThemeRes = ThemeResInitializer.splashThemeRes
-        ThemeResInitializer.themeIndex.store(settings.themeValue)
+        ThemeResInitializer.themeIndex.value = settings.themeValue
         if (ThemeResInitializer.splashThemeRes != oldThemeRes) {
             isThemeChanged.value = true
         }
     }
 
-    @OptIn(ExperimentalAtomicApi::class)
     fun revertSettings(settings: UserSettings): UserSettings = settings.copy {
         vesselDataLocationValue = vesselDataManager.index
-        serverPort = port
-        updateInterval = updateObjectsInterval
 
-        connectionTimeoutSeconds = connectTimeout
-        scanTimeoutSeconds = scanTimeout
+        AgentConfig.revertSettings(this)
         serverTimeoutSeconds = heartbeatTimeout
 
         missionManager.revertSettings(this)
@@ -1228,33 +1191,22 @@ class AgentViewModel(application: Application) :
         mineClearance = this@AgentViewModel.mineClearance
         typhonClearance = this@AgentViewModel.typhonClearance
 
-        threeDigitDirections = this@AgentViewModel.threeDigitDirections
-        soundVolume = (volume * VOLUME_SCALE).toInt()
-        soundMuted = this@AgentViewModel.soundsMuted
-        themeValue = ThemeResInitializer.themeIndex.load()
-        showNetworkInfo = showingNetworkInfo
-        alwaysScanPublic = alwaysScanPublicBroadcasts
+        soundManager.revertSettings(this)
+
+        themeValue = ThemeResInitializer.themeIndex.value
         hapticsEnabled = this@AgentViewModel.hapticsEnabled
     }
 
     companion object {
-        private const val DEFAULT_PORT = 2010
-        private const val DEFAULT_SCAN_TIMEOUT = 5
-        private const val DEFAULT_CONNECT_TIMEOUT = 9
-        private const val DEFAULT_HEARTBEAT_TIMEOUT = 15
-
         private const val DEFAULT_BLACK_HOLE_CLEARANCE = 500f
         private const val DEFAULT_MINE_CLEARANCE = 1000f
         private const val DEFAULT_TYPHON_CLEARANCE = 3000f
 
-        const val DEFAULT_UPDATE_INTERVAL = 50
-        const val FLASH_INTERVAL = 500L
         const val SECONDS_TO_MILLIS = 1000
         private const val PIRATE_SIDE = 8
         private const val DAMAGED_ALPHA = 0.5f
         private const val JUMP_DURATION = 3000
         const val FULL_HEADING_RANGE = 360
-        const val VOLUME_SCALE = 100f
         private const val PADDED_ZEROES = 3
 
         private const val GAME_OVER_REASON_INDEX = 13

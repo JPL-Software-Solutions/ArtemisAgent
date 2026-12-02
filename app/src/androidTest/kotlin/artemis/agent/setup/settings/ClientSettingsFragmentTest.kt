@@ -9,6 +9,7 @@ import androidx.test.filters.LargeTest
 import artemis.agent.AgentViewModel
 import artemis.agent.MainActivity
 import artemis.agent.R
+import artemis.agent.cpu.AgentConfig
 import artemis.agent.isCheckedIf
 import artemis.agent.isDisplayedWithText
 import artemis.agent.isRemoved
@@ -24,7 +25,6 @@ import com.kaspersky.kaspresso.testcases.api.testcase.TestCase
 import com.kaspersky.kaspresso.testcases.core.testcontext.TestContext
 import io.github.kakaocup.kakao.dialog.KAlertDialog
 import io.github.kakaocup.kakao.text.KButton
-import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.math.roundToInt
 import kotlin.random.Random
@@ -68,20 +68,14 @@ class ClientSettingsFragmentTest : TestCase() {
     ) {
         run {
             mainScreenTest {
-                val expectedPort = AtomicInteger()
-                val expectedUpdateInterval = AtomicInteger()
                 val vesselDataCount = AtomicInteger()
                 val vesselDataIndex = AtomicInteger()
-                val showingInfo = AtomicBoolean()
 
                 step("Fetch settings") {
                     activityScenarioRule.scenario.onActivity { activity ->
                         val viewModel = activity.viewModels<AgentViewModel>().value
-                        expectedPort.lazySet(viewModel.port)
-                        expectedUpdateInterval.lazySet(viewModel.updateObjectsInterval)
                         vesselDataCount.lazySet(viewModel.vesselDataManager.count)
                         vesselDataIndex.lazySet(viewModel.vesselDataManager.index)
-                        showingInfo.lazySet(viewModel.showingNetworkInfo)
                     }
                 }
 
@@ -94,15 +88,15 @@ class ClientSettingsFragmentTest : TestCase() {
                     shouldTest = shouldTestSettings,
                 )
                 testAddressFieldSetting(shouldTestSettings)
-                testServerPortSetting(expectedPort.get(), shouldTestSettings)
+                testServerPortSetting(AgentConfig.port, shouldTestSettings)
 
                 step("Test showing info setting") {
                     SettingsPageScreen.Client.showNetworkInfoToggleSetting.testSingleToggle(
-                        showingInfo.get()
+                        AgentConfig.showingNetworkInfo,
                     )
                 }
 
-                testUpdateIntervalSetting(expectedUpdateInterval.get(), shouldTestSettings)
+                testUpdateIntervalSetting(AgentConfig.updateObjectsInterval, shouldTestSettings)
 
                 SettingsPageScreen.Client {
                     step("Close submenu") {
@@ -138,9 +132,8 @@ class ClientSettingsFragmentTest : TestCase() {
                         scenario(
                             ConnectScenario(
                                 ConnectFragmentTest.FAKE_SERVER_IP,
-                                activityScenarioRule.scenario,
                                 shouldCheckConnection = index == 1,
-                            )
+                            ),
                         )
                     }
 
@@ -149,7 +142,7 @@ class ClientSettingsFragmentTest : TestCase() {
 
                     step("Disclaimer should be showing") {
                         SettingsPageScreen.Client.vesselDataDisclaimer.isDisplayedWithText(
-                            R.string.vessel_data_setting_disclaimer
+                            R.string.vessel_data_setting_disclaimer,
                         )
                     }
 
@@ -245,7 +238,7 @@ class ClientSettingsFragmentTest : TestCase() {
                 step("Test resetting port") {
                     repeat(PORT_TEST_COUNT) {
                         serverPortField.replaceText(
-                            Random.nextInt(UShort.MAX_VALUE.toInt()).toString()
+                            Random.nextInt(UShort.MAX_VALUE.toInt()).toString(),
                         )
                         serverPortResetButton.click()
                         serverPortField.isDisplayedWithText("2010")
@@ -301,7 +294,7 @@ class ClientSettingsFragmentTest : TestCase() {
                     updateIntervalTitle.isDisplayedWithText(R.string.update_interval)
                     updateIntervalMilliseconds.isDisplayedWithText(R.string.milliseconds)
                     updateIntervalDisclaimer.isDisplayedWithText(
-                        R.string.update_interval_disclaimer
+                        R.string.update_interval_disclaimer,
                     )
                     updateIntervalBar {
                         isCompletelyDisplayed()

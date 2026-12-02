@@ -23,6 +23,9 @@ buildscript {
             classpath(libs.bouncycastle) {
                 because("Version 1.84 patches five moderate security vulnerabilities")
             }
+            classpath(libs.asm) {
+                because("Version 9.11.1 patches four medium-level security vulnerabilities")
+            }
         }
 
         // NOTE: Do not place your application dependencies here; they belong
@@ -58,6 +61,22 @@ allprojects {
         kotlinLangStyle()
         maxWidth.set(100)
         trailingCommaManagementStrategy.set(TrailingCommaManagementStrategy.ONLY_ADD)
+    }
+
+    dependencies {
+        constraints {
+            add("ktfmt", rootProject.libs.guava) {
+                because("Version 33.7.2-android patches a high-level security vulnerability")
+            }
+        }
+    }
+}
+
+dependencies {
+    constraints {
+        detekt(libs.kotlin.stdlib) {
+            because("Detekt CLI uses outdated, deprecated Kotlin version")
+        }
     }
 }
 

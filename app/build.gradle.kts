@@ -75,10 +75,10 @@ extensions.configure<ApplicationExtension> {
     if (keystoreProperties.isNotEmpty()) {
         signingConfigs {
             create(release) {
-                keyAlias = keystoreProperties["keyAlias"] as String
-                keyPassword = keystoreProperties["keyPassword"] as String
-                storePassword = keystoreProperties["storePassword"] as String
-                storeFile = file(keystoreProperties["storeFile"] as String)
+                keyAlias = keystoreProperties.getProperty("keyAlias")
+                keyPassword = keystoreProperties.getProperty("keyPassword")
+                storePassword = keystoreProperties.getProperty("storePassword")
+                storeFile = file(keystoreProperties.getProperty("storeFile"))
             }
         }
     }
@@ -168,22 +168,46 @@ dependencies {
         implementation(libs.core.ktx) {
             because("Needed to resolve Dependency Analysis issues with AndroidX Core 1.19.0")
         }
-        implementation(libs.guava) {
-            because("Version 32.0.0-android patches a moderate security vulnerability")
-        }
-        androidTestImplementation(libs.jsoup) {
-            because("Version 1.23.2 patches a high-level security vulnerability")
-        }
+
         androidTestImplementation(libs.accessibility.test.framework) {
             because("Needed to resolve static method registerDefaultInstance")
         }
+
+        androidTestImplementation(libs.asm) {
+            because("Version 9.11.1 patches four medium-level security vulnerabilities")
+        }
+        androidLintTool(libs.asm) {
+            because("Version 9.11.1 patches four medium-level security vulnerabilities")
+        }
+
         androidLintTool(libs.bouncycastle) {
             because("Version 1.84 patches five moderate security vulnerabilities")
         }
+
+        androidLintTool(libs.commons.codec) {
+            because("Version 1.23.0 patches a high-level security vulnerability")
+        }
+
         androidLintTool(libs.commons.lang3) {
             because("Version 3.18 fixes an uncontrolled recursion error")
         }
+
+        implementation(libs.guava) {
+            because("Version 33.7.2-android patches a high-level security vulnerability")
+        }
+        androidLintTool(libs.guava) {
+            because("Version 33.7.2-android patches a high-level security vulnerability")
+        }
+
         androidLintTool(libs.httpclient) { because("Version 4.5.13 patches an XSS vulnerability") }
+
+        androidTestImplementation(libs.jsoup) {
+            because("Version 1.23.2 patches a high-level security vulnerability")
+        }
+
+        detekt(libs.kotlin.stdlib) {
+            because("Detekt CLI uses outdated, deprecated Kotlin version")
+        }
     }
 
     coreLibraryDesugaring(libs.desugaring)

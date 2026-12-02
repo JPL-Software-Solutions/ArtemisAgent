@@ -21,3 +21,17 @@ tasks.withType<KotlinCompile>().configureEach {
         javaParameters = true
     }
 }
+
+findProject(relativeProjectPath("konsist"))?.also { konsist ->
+    tasks
+        .named { it.startsWith("assemble") }
+        .configureEach { dependsOn("${konsist.path}:test") }
+}
+
+dependencies {
+    constraints {
+        detekt(libs.kotlin.stdlib) {
+            because("Detekt CLI uses outdated, deprecated Kotlin version")
+        }
+    }
+}

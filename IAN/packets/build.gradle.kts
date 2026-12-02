@@ -1,22 +1,19 @@
 import artemis.agent.gradle.configure
 import artemis.agent.gradle.configureTests
-import artemis.agent.gradle.dependsOnKonsist
 
 plugins {
     alias(conventions.plugins.ian.library)
     alias(conventions.plugins.fixtures)
+    alias(conventions.plugins.pitest)
     alias(libs.plugins.ksp)
-    id("info.solidsoft.pitest")
 }
 
 configureTests(maxMemoryGb = 4)
 
 pitest {
-    configure(rootPackage = "com.walkertribe.ian.protocol", threads = 8)
+    configure(rootPackage = "com.walkertribe.ian", threads = 8)
     jvmArgs = listOf("-Xmx8g", "-Xms1g", "-XX:+HeapDumpOnOutOfMemoryError", "-XX:+UseParallelGC")
 }
-
-dependsOnKonsist()
 
 dependencies {
     compileOnly(projects.ian.annotations)
@@ -58,8 +55,6 @@ dependencies {
     testImplementation(platform(libs.kotest.bom))
     testImplementation(libs.bundles.ian.packets.test)
     testRuntimeOnly(libs.bundles.ian.test.runtime)
-
-    pitest(libs.bundles.arcmutate)
 
     pitest(testFixtures(projects.ian.enums))
     pitest(testFixtures(projects.ian.listener))

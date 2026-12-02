@@ -81,8 +81,7 @@ class MissionsFragment : Fragment(R.layout.missions_fragment) {
         val activeMissionsButton = binding.activeMissionsButton
 
         activeMissionsButton.setOnClickListener {
-            viewModel.activateHaptic()
-            viewModel.playSound(SoundEffect.BEEP_2)
+            viewModel.hapticAndSound(sound = SoundEffect.BEEP_2)
         }
 
         val missionListAdapter = MissionListAdapter()
@@ -115,8 +114,7 @@ class MissionsFragment : Fragment(R.layout.missions_fragment) {
         val completedMissionsButton = binding.completedMissionsButton
 
         completedMissionsButton.setOnClickListener {
-            viewModel.activateHaptic()
-            viewModel.playSound(SoundEffect.BEEP_2)
+            viewModel.hapticAndSound(sound = SoundEffect.BEEP_2)
         }
 
         completedMissionsButton.setOnCheckedChangeListener { v, isChecked ->
@@ -220,7 +218,7 @@ class MissionsFragment : Fragment(R.layout.missions_fragment) {
                             thenTo?.missionStatus ?: SideMissionStatus.ALL_CLEAR,
                         )
                         .backgroundColor,
-                )
+                ),
             )
 
             val nextVessel = nextTo.obj.getVessel(viewModel.vesselData)
@@ -252,7 +250,7 @@ class MissionsFragment : Fragment(R.layout.missions_fragment) {
             }
 
             root.setBackgroundColor(
-                ContextCompat.getColor(root.context, R.color.completedMissionGreen)
+                ContextCompat.getColor(root.context, R.color.completedMissionGreen),
             )
             nextLabel.text = getString(R.string.mission_completed)
             thenLabel.text =
@@ -287,7 +285,7 @@ class MissionsFragment : Fragment(R.layout.missions_fragment) {
 
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): MissionViewHolder =
             MissionViewHolder(
-                MissionsEntryBinding.inflate(LayoutInflater.from(parent.context), parent, false)
+                MissionsEntryBinding.inflate(LayoutInflater.from(parent.context), parent, false),
             )
 
         override fun onBindViewHolder(holder: MissionViewHolder, position: Int) {
@@ -312,7 +310,7 @@ class MissionsFragment : Fragment(R.layout.missions_fragment) {
                     LayoutInflater.from(parent.context),
                     parent,
                     false,
-                )
+                ),
             )
 
         override fun onBindViewHolder(holder: CompletedViewHolder, position: Int) {
