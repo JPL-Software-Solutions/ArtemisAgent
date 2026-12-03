@@ -78,7 +78,7 @@ jobs:
 
       - name: Upload Pitest report
         if: steps.mutations-check.outputs.exists == 'true'
-        uses: Bonajo/pitest-report-action@f5b2705c90141a1ad1e3d77a1e714aa4984ffd2c # v1.3.3
+        uses: Bonajo/pitest-report-action@12c895286deeb1edf98e4c913d51cfdde6d26bc3 # v1.3.4
         with:
           name: Pitest Report (${{ matrix.path }})
           file: ${{ github.workspace }}/${{ matrix.path }}/build/reports/pitest/mutations.xml
