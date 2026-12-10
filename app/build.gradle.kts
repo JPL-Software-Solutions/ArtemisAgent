@@ -213,6 +213,10 @@ dependencies {
             because("Version 3.18 fixes an uncontrolled recursion error")
         }
 
+        androidLintTool(libs.fastinfoset) {
+            because("Version 2.1.2 patches a high-level security vulnerability")
+        }
+
         implementation(libs.guava) {
             because("Version 33.7.2-android patches a high-level security vulnerability")
         }

@@ -8,8 +8,17 @@ buildscript {
         classpath(libs.bundles.classpath)
 
         constraints {
+            classpath(libs.asm) {
+                because("Version 9.11.1 patches four medium-level security vulnerabilities")
+            }
+            classpath(libs.bouncycastle) {
+                because("Version 1.84 patches five moderate security vulnerabilities")
+            }
             classpath(libs.commons.lang3) {
                 because("Version 3.18 fixes an uncontrolled recursion error")
+            }
+            classpath(libs.fastinfoset) {
+                because("Version 2.1.2 patches a high-level security vulnerability")
             }
             classpath(libs.freemarker) {
                 because("Version 2.3.35 patches a critical security vulnerability")
@@ -19,12 +28,6 @@ buildscript {
             }
             classpath(libs.jose4j) {
                 because("Version 0.9.6 patches a high-level security vulnerability")
-            }
-            classpath(libs.bouncycastle) {
-                because("Version 1.84 patches five moderate security vulnerabilities")
-            }
-            classpath(libs.asm) {
-                because("Version 9.11.1 patches four medium-level security vulnerabilities")
             }
         }
 

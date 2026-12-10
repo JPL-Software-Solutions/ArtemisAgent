@@ -191,6 +191,7 @@ asm = { module = "org.ow2.asm:asm", version = "latest.release" }
 bouncycastle = { module = "org.bouncycastle:bcpkix-jdk18on", version = "latest.release" }
 commons-codec = { module = "commons-codec:commons-codec", version = "latest.release" }
 commons-lang3 = { module = "org.apache.commons:commons-lang3", version = "latest.release" }
+fastinfoset = { module = "com.sun.xml.fastinfoset:FastInfoset", version = "latest.release" }
 freemarker = { module = "org.freemarker:freemarker", version = "latest.release" }
 guava = { module = "com.google.guava:guava", version = "latest.release" }
 httpclient = { module = "org.apache.httpcomponents:httpclient", version = "4.5.+" }
