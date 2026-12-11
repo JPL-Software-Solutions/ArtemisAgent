@@ -40,6 +40,8 @@ jobs:
           name: Dependency Analysis
         - file: android-lint.yml
           name: Android Lint
+        - file: snyk-security.yml
+          name: Snyk Security
     permissions: {}
     steps:
       - name: Get SHA of latest run
