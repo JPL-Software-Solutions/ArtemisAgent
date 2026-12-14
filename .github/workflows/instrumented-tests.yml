@@ -143,7 +143,7 @@ jobs:
           arguments: assembleDebug assembleAndroidTest
 
       - name: Run tests on API 37
-        uses: emulator-wtf/actions/run-tests@761b2b1f718a16473e01b0bcf0e7a7bc96d73905 # v1.2.7
+        uses: emulator-wtf/actions/run-tests@4d70e10afc72efbf6d7c68ed1d0a7480a0069f21 # v1.3.0
         with:
           api-token: ${{ secrets.EMULATOR_WTF_TOKEN }}
           app: ${{ github.workspace }}/app/build/outputs/apk/debug/app-debug.apk
