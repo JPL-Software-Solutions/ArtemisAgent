@@ -768,12 +768,12 @@ sealed interface MessageParser {
         const val TURNING_RIGHT = "right "
         const val TURNING_TO = "to "
         const val TURNING_DEGREES_OFFSET = 9
-        val TURNING = Regex("$TURNING_PREFIX(to \\d+|(lef|righ)t \\d+ degrees)\\.$")
+        val TURNING = Regex("""$TURNING_PREFIX(to \d+|(lef|righ)t \d+ degrees)\.$""")
         val OK_GOING = Regex("^Okay, going to (defend|rendezvous with) ")
-        val OUR_SHIELDS = Regex("^Our shields are at \\d+ \\(\\d+%\\), \\d+ \\(\\d+%\\)\\.")
+        val OUR_SHIELDS = Regex("""^Our shields are at \d+ \(\d+%\), \d+ \(\d+%\)\.""")
         val AMBASS_PICKUP = Regex("^Thanks for (rescuing our a|picking up the)")
-        val BUILD_MINUTES = Regex("\\d+ minutes?\\.")
-        val NEW_MISSION = Regex("^Help us help you\\.\\nFirst, (dock|rendezvous) with ")
+        val BUILD_MINUTES = Regex("""\d+ minutes?\.""")
+        val NEW_MISSION = Regex("""^Help us help you\.\nFirst, (dock|rendezvous) with """)
         val NEXT_DESTINATION = Regex(" to deliver the (data|supplies)\\.$")
         val PIRATE_NEXT_DESTINATION = Regex("belongs? to ")
         val PIRATE_COMPLETE = Regex("^You can't (steal|just take) what's ours, ")

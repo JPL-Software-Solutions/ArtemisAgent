@@ -29,7 +29,7 @@ class PrivateNetworkTypeKonsistTest :
                     }
 
                     it("Has comment explaining accepted addresses") {
-                        type.assertTrue { it.text.contains(Regex("// \\d+\\.(x|\\d+)\\.x\\.x")) }
+                        type.assertTrue { it.text.contains(Regex("""// \d+\.(x|\d+)\.x\.x""")) }
                     }
 
                     withData(nameFn = { it.testName(type) }, CompanionTest.entries) { companionTest
