@@ -8,7 +8,7 @@ plugins {
     id("com.autonomousapps.dependency-analysis")
 }
 
-val javaVersion: JavaVersion by rootProject.extra
+val javaVersion = rootProject.extra["javaVersion"] as JavaVersion
 
 java {
     sourceCompatibility = javaVersion
@@ -19,5 +19,19 @@ tasks.withType<KotlinCompile>().configureEach {
     compilerOptions {
         jvmTarget = JvmTarget.fromTarget(javaVersion.toString())
         javaParameters = true
+    }
+}
+
+findProject(relativeProjectPath("konsist"))?.also { konsist ->
+    tasks
+        .named { it.startsWith("assemble") }
+        .configureEach { dependsOn("${konsist.path}:test") }
+}
+
+dependencies {
+    constraints {
+        detekt(libs.kotlin.stdlib) {
+            because("Detekt CLI uses outdated, deprecated Kotlin version")
+        }
     }
 }

@@ -3,20 +3,21 @@ import artemis.agent.gradle.configureTests
 import com.android.build.gradle.internal.tasks.factory.dependsOn
 
 plugins {
-    id("ian-library")
+    alias(conventions.plugins.ian.library)
+    alias(conventions.plugins.pitest)
     alias(libs.plugins.ksp)
     alias(libs.plugins.kover)
-    id("info.solidsoft.pitest")
 }
 
 configureTests(maxMemoryGb = 8)
 
 pitest.configure(rootPackage = "com.walkertribe.ian", threads = 2)
 
-val konsistCollect by tasks.registering {
-    group = "build"
-    description = "Runs all Konsist unit tests of all subprojects."
-}
+val konsistCollect =
+    tasks.register("konsistCollect") {
+        group = "build"
+        description = "Runs all Konsist unit tests of all subprojects."
+    }
 
 allprojects
     .filter { it.path.contains("konsist") }
@@ -39,6 +40,7 @@ dependencies {
     api(projects.ian.world)
 
     api(libs.kotlin.stdlib)
+    api(libs.kotlinx.coroutines)
 
     ksp(projects.ian.processor)
 
@@ -54,8 +56,6 @@ dependencies {
     testImplementation(projects.ian.enums)
     testImplementation(libs.bundles.ian.test)
     testRuntimeOnly(libs.bundles.ian.test.runtime)
-
-    pitest(libs.bundles.arcmutate)
 
     pitest(testFixtures(projects.ian.listener))
     pitest(testFixtures(projects.ian.packets))

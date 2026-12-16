@@ -1,5 +1,4 @@
 import com.android.build.api.dsl.ApplicationExtension
-import java.io.FileInputStream
 import java.util.Properties
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
@@ -19,14 +18,18 @@ plugins {
 
 val appName = "Artemis Agent"
 val appId = "artemis.agent"
-val sdkVersion: Int by rootProject.extra
-val minimumSdkVersion: Int by rootProject.extra
-val javaVersion: JavaVersion by rootProject.extra
+val sdkVersion = rootProject.extra["sdkVersion"] as Int
+val minimumSdkVersion = rootProject.extra["minimumSdkVersion"] as Int
+val javaVersion = rootProject.extra["javaVersion"] as JavaVersion
 val stringRes = "string"
-
 val release = "release"
-val keystoreProperties =
-    Properties().apply { load(FileInputStream(rootProject.file("keystore.properties"))) }
+
+val keystorePropertiesFile = rootProject.file("keystore.properties")
+val keystoreProperties = Properties()
+
+if (keystorePropertiesFile.exists()) {
+    keystorePropertiesFile.inputStream().use { keystoreProperties.load(it) }
+}
 
 val changelog =
     rootProject.file("changelog/whatsnew-en-US").readLines().joinToString(" \\u0020\\n") {
@@ -57,14 +60,10 @@ extensions.configure<ApplicationExtension> {
         isCoreLibraryDesugaringEnabled = true
     }
 
-    lint {
-        lintConfig = file("lint.xml")
-        sarifReport = true
-    }
+    lint.lintConfig = file("lint.xml")
 
     tasks.withType<KotlinCompile>().configureEach {
         compilerOptions {
-            freeCompilerArgs.add("-Xannotation-target-all")
             jvmTarget = JvmTarget.fromTarget(javaVersion.toString())
             javaParameters = true
         }
@@ -73,12 +72,14 @@ extensions.configure<ApplicationExtension> {
     testOptions.execution = "ANDROIDX_TEST_ORCHESTRATOR"
     testOptions.unitTests.all { it.useJUnitPlatform() }
 
-    signingConfigs {
-        create(release) {
-            keyAlias = keystoreProperties["keyAlias"] as String
-            keyPassword = keystoreProperties["keyPassword"] as String
-            storePassword = keystoreProperties["storePassword"] as String
-            storeFile = file(keystoreProperties["storeFile"] as String)
+    if (keystoreProperties.isNotEmpty()) {
+        signingConfigs {
+            create(release) {
+                keyAlias = keystoreProperties.getProperty("keyAlias")
+                keyPassword = keystoreProperties.getProperty("keyPassword")
+                storePassword = keystoreProperties.getProperty("storePassword")
+                storeFile = file(keystoreProperties.getProperty("storeFile"))
+            }
         }
     }
 
@@ -89,7 +90,7 @@ extensions.configure<ApplicationExtension> {
             resValue(stringRes, "changelog", changelog)
         }
         release {
-            signingConfig = signingConfigs.getByName(release)
+            signingConfig = signingConfigs.findByName(release)
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(
@@ -109,7 +110,28 @@ extensions.configure<ApplicationExtension> {
         resValues = true
     }
 
-    tasks.preBuild.configure { dependsOn(":IAN:konsistCollect") }
+    val checkVesselData =
+        tasks.register("checkVesselData") {
+            group = "verification"
+            description = "Checks if the app has an Artemis vessel data XML file in its assets."
+
+            val xmlFilePaths =
+                files(
+                    "src/main/assets/dat/vesselData.xml",
+                    "src/main/assets/dat/vesselData.xml.gz",
+                )
+            inputs.files(xmlFilePaths)
+
+            doLast {
+                val found = xmlFilePaths.files.any { it.exists() }
+
+                if (!found) {
+                    throw GradleException("No vessel data XML file found in app's assets")
+                }
+            }
+        }
+
+    tasks.preBuild.configure { dependsOn(checkVesselData, ":IAN:konsistCollect") }
 }
 
 androidComponents {
@@ -161,27 +183,56 @@ dependencies {
     androidTestUtil(libs.test.orchestrator)
 
     implementation(platform(libs.firebase.bom))
-    implementation(libs.bundles.firebase) {
-        exclude(group = "com.google.firebase", module = "protolite-well-known-types")
-    }
+    implementation(libs.bundles.firebase)
 
     constraints {
-        implementation(libs.guava) {
-            because("Version 32.0.0-android patches a moderate security vulnerability")
+        implementation(libs.core.ktx) {
+            because("Needed to resolve Dependency Analysis issues with AndroidX Core 1.19.0")
         }
-        androidTestImplementation(libs.jsoup) {
-            because("Version 1.14.2 patches a high-level security vulnerability")
-        }
+
         androidTestImplementation(libs.accessibility.test.framework) {
             because("Needed to resolve static method registerDefaultInstance")
         }
+
+        androidTestImplementation(libs.asm) {
+            because("Version 9.11.1 patches four medium-level security vulnerabilities")
+        }
+        androidLintTool(libs.asm) {
+            because("Version 9.11.1 patches four medium-level security vulnerabilities")
+        }
+
         androidLintTool(libs.bouncycastle) {
             because("Version 1.84 patches five moderate security vulnerabilities")
         }
+
+        androidLintTool(libs.commons.codec) {
+            because("Version 1.23.0 patches a high-level security vulnerability")
+        }
+
         androidLintTool(libs.commons.lang3) {
             because("Version 3.18 fixes an uncontrolled recursion error")
         }
+
+        androidLintTool(libs.fastinfoset) {
+            because("Version 2.1.2 patches a high-level security vulnerability")
+        }
+
+        implementation(libs.guava) {
+            because("Version 33.7.2-android patches a high-level security vulnerability")
+        }
+        androidLintTool(libs.guava) {
+            because("Version 33.7.2-android patches a high-level security vulnerability")
+        }
+
         androidLintTool(libs.httpclient) { because("Version 4.5.13 patches an XSS vulnerability") }
+
+        androidTestImplementation(libs.jsoup) {
+            because("Version 1.23.2 patches a high-level security vulnerability")
+        }
+
+        detekt(libs.kotlin.stdlib) {
+            because("Detekt CLI uses outdated, deprecated Kotlin version")
+        }
     }
 
     coreLibraryDesugaring(libs.desugaring)

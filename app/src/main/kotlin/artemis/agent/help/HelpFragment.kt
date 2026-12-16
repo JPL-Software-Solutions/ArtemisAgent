@@ -48,8 +48,7 @@ class HelpFragment : Fragment(R.layout.help_fragment) {
             }
 
             override fun close() {
-                viewModel.activateHaptic()
-                viewModel.playSound(SoundEffect.BEEP_1)
+                viewModel.hapticAndSound(sound = SoundEffect.BEEP_1)
             }
         }
     }
@@ -171,8 +170,7 @@ class HelpFragment : Fragment(R.layout.help_fragment) {
                     with(holder.itemView as Button) {
                         setText(helpTopics[position].buttonLabel)
                         setOnClickListener {
-                            viewModel.activateHaptic()
-                            viewModel.playSound(SoundEffect.BEEP_2)
+                            viewModel.hapticAndSound(sound = SoundEffect.BEEP_2)
                             viewModel.helpTopicIndex.value = position
                         }
                     }
@@ -258,7 +256,7 @@ class HelpFragment : Fragment(R.layout.help_fragment) {
                     add(
                         INDEX_ABOUT_VERSIONS,
                         HelpTopicContent.Text(
-                            res.getString(R.string.supports_artemis_versions, vm.maxVersion)
+                            res.getString(R.string.supports_artemis_versions, vm.maxVersion),
                         ),
                     )
                     add(HelpTopicContent.Image(R.drawable.ic_launcher_foreground))

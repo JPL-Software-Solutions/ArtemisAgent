@@ -2,9 +2,9 @@ import artemis.agent.gradle.configure
 import artemis.agent.gradle.configureTests
 
 plugins {
-    id("ian-library")
-    id("fixtures")
-    id("info.solidsoft.pitest")
+    alias(conventions.plugins.ian.library)
+    alias(conventions.plugins.fixtures)
+    alias(conventions.plugins.pitest)
 }
 
 configureTests()
@@ -12,9 +12,7 @@ configureTests()
 pitest.configure(rootPackage = "com.walkertribe.ian.util", threads = 2)
 
 dependencies {
-    api(libs.kotlin.stdlib)
-    api(libs.kotlinx.io)
-
+    api(libs.bundles.ian.util.api)
     implementation(libs.bundles.ian.util)
 
     testImplementation(platform(libs.kotest.bom))
@@ -23,6 +21,4 @@ dependencies {
 
     testFixturesImplementation(platform(libs.kotest.bom))
     testFixturesImplementation(libs.bundles.ian.util.test.fixtures)
-
-    pitest(libs.bundles.arcmutate)
 }

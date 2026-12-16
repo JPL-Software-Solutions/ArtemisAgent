@@ -1,6 +1,5 @@
 package artemis.agent
 
-import android.Manifest.permission.POST_NOTIFICATIONS
 import android.animation.Animator
 import android.animation.AnimatorListenerAdapter
 import android.animation.ValueAnimator
@@ -69,6 +68,7 @@ import com.walkertribe.ian.iface.DisconnectCause
 import com.walkertribe.ian.protocol.core.comm.CommsIncomingPacket
 import com.walkertribe.ian.util.Version
 import java.io.FileNotFoundException
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -155,10 +155,10 @@ class MainActivity : AppCompatActivity() {
                     .setMessage(messageId)
                     .setCancelable(false)
                     .setNegativeButton(R.string.no) { _, _ ->
-                        viewModel.playSound(SoundEffect.BEEP_2)
+                        viewModel.soundManager.play(SoundEffect.BEEP_2)
                     }
                     .setPositiveButton(R.string.yes) { _, _ ->
-                        viewModel.playSound(SoundEffect.BEEP_2)
+                        viewModel.soundManager.play(SoundEffect.BEEP_2)
                         startUpdateFlow()
                     }
                     .show()
@@ -179,16 +179,16 @@ class MainActivity : AppCompatActivity() {
         object : OnBackPressedCallback(false) {
             override fun handleOnBackPressed() {
                 isEnabled = false
-                viewModel.playSound(SoundEffect.BEEP_2)
+                viewModel.soundManager.play(SoundEffect.BEEP_2)
                 AlertDialog.Builder(this@MainActivity)
                     .setMessage(R.string.exit_message)
                     .setCancelable(false)
                     .setNegativeButton(R.string.no) { _, _ ->
-                        viewModel.playSound(SoundEffect.BEEP_1)
+                        viewModel.soundManager.play(SoundEffect.BEEP_1)
                         isEnabled = true
                     }
                     .setPositiveButton(R.string.yes) { _, _ ->
-                        viewModel.playSound(SoundEffect.CONFIRMATION)
+                        viewModel.soundManager.play(SoundEffect.CONFIRMATION)
                         viewModel.networkInterface.stop()
                         onBackPressedDispatcher.onBackPressed()
                     }
@@ -202,22 +202,34 @@ class MainActivity : AppCompatActivity() {
     private val notificationManager: NotificationManager by lazy {
         NotificationManager(applicationContext)
     }
-    private val requestPermissionLauncher: ActivityResultLauncher<String>? =
+
+    private val resentPermissionRequests: MutableList<RuntimePermissionInfo> = mutableListOf()
+
+    private val requestPermissionLauncher: ActivityResultLauncher<Array<String>>? =
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-                if (!granted && shouldShowRequestPermissionRationale(POST_NOTIFICATIONS)) {
-                    AlertDialog.Builder(this@MainActivity)
-                        .setMessage(R.string.permission_rationale)
-                        .setCancelable(false)
-                        .setNegativeButton(R.string.no) { _, _ ->
-                            viewModel.playSound(SoundEffect.BEEP_1)
-                            requestPermissionLauncher?.launch(POST_NOTIFICATIONS)
-                        }
-                        .setPositiveButton(R.string.yes) { _, _ ->
-                            viewModel.playSound(SoundEffect.BEEP_1)
-                        }
-                        .show()
-                }
+            registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+                permissions ->
+                val redo =
+                    permissions.entries.mapNotNull { (permission, isGranted) ->
+                        if (isGranted || !shouldShowRequestPermissionRationale(permission)) null
+                        else RuntimePermissionInfo.entries.find { it.permission == permission }
+                    }
+                resentPermissionRequests.addAll(0, redo)
+
+                val nextRequest =
+                    resentPermissionRequests.removeFirstOrNull() ?: return@registerForActivityResult
+                AlertDialog.Builder(this@MainActivity)
+                    .setMessage(nextRequest.rationaleMessage)
+                    .setCancelable(false)
+                    .setNegativeButton(R.string.no) { _, _ ->
+                        viewModel.soundManager.play(SoundEffect.BEEP_1)
+                        requestPermissionLauncher?.launch(arrayOf(nextRequest.permission))
+                    }
+                    .setPositiveButton(R.string.yes) { _, _ ->
+                        viewModel.soundManager.play(SoundEffect.BEEP_1)
+                        requestPermissionLauncher?.launch(emptyArray())
+                    }
+                    .show()
             }
         } else {
             null
@@ -543,7 +555,7 @@ class MainActivity : AppCompatActivity() {
             NotificationCompat.Builder(this, info.channel.tag)
                 .setSmallIcon(R.drawable.ic_stat_name)
                 .setLargeIcon(
-                    BitmapFactory.decodeResource(resources, R.drawable.ic_launcher_foreground)
+                    BitmapFactory.decodeResource(resources, R.drawable.ic_launcher_foreground),
                 )
                 .setContentIntent(pendingIntent)
                 .also(setBuilder)
@@ -583,7 +595,7 @@ class MainActivity : AppCompatActivity() {
                     override fun onAnimationEnd(animation: Animator) {
                         splash.remove()
                     }
-                }
+                },
             )
 
             clipAnimator.start()
@@ -592,26 +604,22 @@ class MainActivity : AppCompatActivity() {
         setupWindowInsets()
 
         lifecycleScope.launch(Dispatchers.Default) {
-            delay(SETUP_DELAY)
-            setupTiramisu()
+            delay(SETUP_DELAY.milliseconds)
 
             setupConnectionObservers()
             setupUserSettingsObserver()
             setupViewAutomationBindings()
 
             withContext(Dispatchers.Main) {
+                requestRuntimePermissions()
                 setupBackPressedCallbacks()
 
                 binding.mainPageSelector.children.forEach { view ->
-                    view.setOnClickListener {
-                        viewModel.activateHaptic()
-                        viewModel.playSound(SoundEffect.BEEP_2)
-                    }
+                    view.setOnClickListener { viewModel.hapticAndSound(sound = SoundEffect.BEEP_2) }
                 }
 
                 binding.updateButton.setOnClickListener {
-                    viewModel.activateHaptic()
-                    viewModel.playSound(SoundEffect.BEEP_2)
+                    viewModel.hapticAndSound(sound = SoundEffect.BEEP_2)
                     checkForUpdates(UpdateCheck.MANUAL)
                 }
             }
@@ -722,7 +730,7 @@ class MainActivity : AppCompatActivity() {
         if (isPreBaklava && isLongBackPressOverridden && keyCode == KeyEvent.KEYCODE_BACK) {
             viewModel.backPreview?.also { backPreview ->
                 longBackPress = lifecycleScope.launch {
-                    delay(ViewConfiguration.getLongPressTimeout().toLong())
+                    delay(ViewConfiguration.getLongPressTimeout().milliseconds)
                     if (isActive) backPreview.onBackStarted()
                 }
             }
@@ -750,21 +758,30 @@ class MainActivity : AppCompatActivity() {
         ViewCompat.setOnApplyWindowInsetsListener(binding.root) { view, windowInsets ->
             val insets =
                 windowInsets.getInsets(
-                    WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
+                    WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout(),
                 )
             view.updatePadding(insets.left, insets.top, insets.right, insets.bottom)
             WindowInsetsCompat.CONSUMED
         }
     }
 
-    private fun setupTiramisu() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+    private fun requestRuntimePermissions() {
+        val permissions = buildList {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return@buildList
+            add(RuntimePermissionInfo.POST_NOTIFICATIONS)
 
-        if (
-            ActivityCompat.checkSelfPermission(this, POST_NOTIFICATIONS) !=
-                PackageManager.PERMISSION_GRANTED
-        ) {
-            requestPermissionLauncher?.launch(POST_NOTIFICATIONS)
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.CINNAMON_BUN) return@buildList
+            add(RuntimePermissionInfo.ACCESS_LOCAL_NETWORK)
+        }
+
+        val requests = permissions.mapNotNull { info ->
+            info.permission.takeUnless {
+                ActivityCompat.checkSelfPermission(this, it) == PackageManager.PERMISSION_GRANTED
+            }
+        }
+
+        if (requests.isNotEmpty()) {
+            requestPermissionLauncher?.launch(requests.toTypedArray())
         }
     }
 
@@ -840,7 +857,6 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    @OptIn(ExperimentalStdlibApi::class)
     private fun getDisconnectDialogContents(cause: DisconnectCause): Pair<String, Boolean>? {
         val crashlytics = Firebase.crashlytics
         return when (cause) {
@@ -915,7 +931,7 @@ class MainActivity : AppCompatActivity() {
                         launch { userSettings.updateData { viewModel.revertSettings(it) } }
                     }
                     .setPositiveButton(R.string.yes) { _, _ ->
-                        viewModel.playSound(SoundEffect.BEEP_2)
+                        viewModel.soundManager.play(SoundEffect.BEEP_2)
                         viewModel.disconnectFromServer()
                         viewModel.updateFromSettings(adjustedSettings)
                         launch { userSettings.updateData { adjustedSettings } }
@@ -948,10 +964,10 @@ class MainActivity : AppCompatActivity() {
 
     private fun checkForUpdates(checkType: UpdateCheck) {
         viewModel.viewModelScope.launch(
-            CoroutineExceptionHandler { _, _ -> checkType.createAlert(this@MainActivity)?.show() }
+            CoroutineExceptionHandler { _, _ -> checkType.createAlert(this@MainActivity)?.show() },
         ) {
             if (checkType == UpdateCheck.STARTUP) {
-                delay(INITIAL_UPDATE_DELAY)
+                delay(INITIAL_UPDATE_DELAY.milliseconds)
             }
 
             val maxVersionFetch = async {
@@ -982,9 +998,11 @@ class MainActivity : AppCompatActivity() {
                 .setTitle(updateAlert.getTitle(context))
                 .setMessage(updateAlert.getMessage(context))
                 .setCancelable(false)
-                .setNegativeButton(R.string.no) { _, _ -> viewModel.playSound(SoundEffect.BEEP_1) }
+                .setNegativeButton(R.string.no) { _, _ ->
+                    viewModel.soundManager.play(SoundEffect.BEEP_1)
+                }
                 .setPositiveButton(R.string.yes) { _, _ ->
-                    viewModel.playSound(SoundEffect.BEEP_2)
+                    viewModel.soundManager.play(SoundEffect.BEEP_2)
                     when (updateAlert) {
                         is UpdateAlert.Immediate,
                         is UpdateAlert.ArtemisVersion.Update -> {
@@ -1048,10 +1066,10 @@ class MainActivity : AppCompatActivity() {
             .setMessage(R.string.update_ready_message)
             .setCancelable(false)
             .setNegativeButton(R.string.update_later) { _, _ ->
-                viewModel.playSound(SoundEffect.BEEP_2)
+                viewModel.soundManager.play(SoundEffect.BEEP_2)
             }
             .setPositiveButton(R.string.update_now) { _, _ ->
-                viewModel.playSound(SoundEffect.BEEP_2)
+                viewModel.soundManager.play(SoundEffect.BEEP_2)
                 updateManager.completeUpdate()
             }
             .show()
@@ -1062,9 +1080,11 @@ class MainActivity : AppCompatActivity() {
             .setTitle(R.string.review_title)
             .setMessage(R.string.review_prompt)
             .setCancelable(true)
-            .setNegativeButton(R.string.no) { _, _ -> viewModel.playSound(SoundEffect.BEEP_1) }
+            .setNegativeButton(R.string.no) { _, _ ->
+                viewModel.soundManager.play(SoundEffect.BEEP_1)
+            }
             .setPositiveButton(R.string.yes) { _, _ ->
-                viewModel.playSound(SoundEffect.BEEP_2)
+                viewModel.soundManager.play(SoundEffect.BEEP_2)
 
                 val request = reviewManager.requestReviewFlow()
                 request
@@ -1099,8 +1119,8 @@ class MainActivity : AppCompatActivity() {
         const val GAME_PAGE_UNSPECIFIED = 6
 
         const val SPLASH_WIPE_DURATION = 250L
-        const val SETUP_DELAY = 250L
-        const val INITIAL_UPDATE_DELAY = 500L
+        const val SETUP_DELAY = 250
+        const val INITIAL_UPDATE_DELAY = 500
 
         const val MAX_VERSION_FILE_NAME = "max_version.dat"
 

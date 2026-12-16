@@ -15,6 +15,7 @@ import artemis.agent.R
 import artemis.agent.UserSettingsSerializer
 import artemis.agent.UserSettingsSerializer.userSettings
 import artemis.agent.copy
+import artemis.agent.cpu.AgentConfig
 import artemis.agent.databinding.SettingsClientBinding
 import artemis.agent.databinding.fragmentViewBinding
 import artemis.agent.util.HapticEffect
@@ -86,8 +87,7 @@ class ClientSettingsFragment : Fragment(R.layout.settings_client) {
             button.visibility =
                 if (index < numAvailableOptions) {
                     button.setOnClickListener {
-                        viewModel.activateHaptic()
-                        viewModel.playSound(SoundEffect.BEEP_2)
+                        viewModel.hapticAndSound(sound = SoundEffect.BEEP_2)
                         clearFocus()
                     }
                     button.setOnCheckedChangeListener { _, isChecked ->
@@ -109,19 +109,17 @@ class ClientSettingsFragment : Fragment(R.layout.settings_client) {
     private fun prepareServerPortSettingField() {
         binding.serverPortField.addTextChangedListener {
             if (playSoundsOnTextChange) {
-                viewModel.playSound(SoundEffect.BEEP_2)
+                viewModel.soundManager.play(SoundEffect.BEEP_2)
             }
         }
 
         binding.serverPortField.setOnClickListener {
-            viewModel.activateHaptic()
-            viewModel.playSound(SoundEffect.BEEP_2)
+            viewModel.hapticAndSound(sound = SoundEffect.BEEP_2)
         }
 
         binding.serverPortField.setOnFocusChangeListener { _, hasFocus ->
             if (hasFocus) {
-                viewModel.activateHaptic()
-                viewModel.playSound(SoundEffect.BEEP_2)
+                viewModel.hapticAndSound(sound = SoundEffect.BEEP_2)
                 return@setOnFocusChangeListener
             }
 
@@ -139,10 +137,9 @@ class ClientSettingsFragment : Fragment(R.layout.settings_client) {
         }
 
         binding.serverPortResetButton.setOnClickListener {
-            viewModel.activateHaptic()
-            viewModel.playSound(SoundEffect.BEEP_2)
+            viewModel.hapticAndSound(sound = SoundEffect.BEEP_2)
             binding.serverPortField.setText(
-                UserSettingsSerializer.DEFAULT_SERVER_PORT.formatString()
+                UserSettingsSerializer.DEFAULT_SERVER_PORT.formatString(),
             )
             viewModel.viewModelScope.launch {
                 binding.root.context.userSettings.updateData { settings ->
@@ -154,8 +151,7 @@ class ClientSettingsFragment : Fragment(R.layout.settings_client) {
 
     private fun prepareShowNetworkInfoSettingToggle() {
         binding.showNetworkInfoButton.setOnClickListener {
-            viewModel.activateHaptic()
-            viewModel.playSound(SoundEffect.BEEP_2)
+            viewModel.hapticAndSound(sound = SoundEffect.BEEP_2)
         }
 
         binding.showNetworkInfoButton.setOnCheckedChangeListener { _, isChecked ->
@@ -170,19 +166,17 @@ class ClientSettingsFragment : Fragment(R.layout.settings_client) {
     private fun prepareAddressLimitSettingField() {
         binding.addressLimitField.addTextChangedListener {
             if (playSoundsOnTextChange) {
-                viewModel.playSound(SoundEffect.BEEP_2)
+                viewModel.soundManager.play(SoundEffect.BEEP_2)
             }
         }
 
         binding.addressLimitField.setOnClickListener {
-            viewModel.activateHaptic()
-            viewModel.playSound(SoundEffect.BEEP_2)
+            viewModel.hapticAndSound(sound = SoundEffect.BEEP_2)
         }
 
         binding.addressLimitField.setOnFocusChangeListener { _, hasFocus ->
             if (hasFocus) {
-                viewModel.activateHaptic()
-                viewModel.playSound(SoundEffect.BEEP_2)
+                viewModel.hapticAndSound(sound = SoundEffect.BEEP_2)
                 return@setOnFocusChangeListener
             }
 
@@ -197,8 +191,7 @@ class ClientSettingsFragment : Fragment(R.layout.settings_client) {
         }
 
         binding.addressLimitEnableButton.setOnClickListener {
-            viewModel.activateHaptic()
-            viewModel.playSound(SoundEffect.BEEP_2)
+            viewModel.hapticAndSound(sound = SoundEffect.BEEP_2)
             clearFocus()
         }
 
@@ -214,7 +207,7 @@ class ClientSettingsFragment : Fragment(R.layout.settings_client) {
     private fun prepareUpdateIntervalSettingComponents() {
         val context = binding.root.context
 
-        binding.updateIntervalLabel.text = viewModel.updateObjectsInterval.formatString()
+        binding.updateIntervalLabel.text = AgentConfig.updateObjectsInterval.formatString()
 
         binding.updateIntervalBar.setOnSeekBarChangeListener(
             object : SeekBar.OnSeekBarChangeListener {
@@ -225,25 +218,24 @@ class ClientSettingsFragment : Fragment(R.layout.settings_client) {
                 ) {
                     if (fromUser) viewModel.activateHaptic(HapticEffect.TICK)
                     val updateInterval = getSeekBarValue(progress)
-                    viewModel.updateObjectsInterval = updateInterval
+                    AgentConfig.updateObjectsInterval = updateInterval
                     binding.updateIntervalLabel.text = updateInterval.formatString()
                 }
 
                 override fun onStartTrackingTouch(seekBar: SeekBar?) {
                     clearFocus()
-                    viewModel.activateHaptic(HapticEffect.TICK)
-                    viewModel.playSound(SoundEffect.BEEP_2)
+                    viewModel.hapticAndSound(HapticEffect.TICK, SoundEffect.BEEP_2)
                 }
 
                 override fun onStopTrackingTouch(seekBar: SeekBar?) {
-                    viewModel.playSound(SoundEffect.BEEP_2)
+                    viewModel.soundManager.play(SoundEffect.BEEP_2)
                     viewModel.viewModelScope.launch {
                         context.userSettings.updateData { settings ->
-                            settings.copy { updateInterval = viewModel.updateObjectsInterval }
+                            settings.copy { updateInterval = AgentConfig.updateObjectsInterval }
                         }
                     }
                 }
-            }
+            },
         )
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {

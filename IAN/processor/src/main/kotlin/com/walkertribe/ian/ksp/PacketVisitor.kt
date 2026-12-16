@@ -1,5 +1,6 @@
 package com.walkertribe.ian.ksp
 
+import com.google.devtools.ksp.KSApiFeatures
 import com.google.devtools.ksp.processing.CodeGenerator
 import com.google.devtools.ksp.symbol.KSClassDeclaration
 import com.google.devtools.ksp.symbol.KSVisitorVoid
@@ -15,7 +16,8 @@ import com.squareup.kotlinpoet.ksp.addOriginatingKSFile
 import com.squareup.kotlinpoet.ksp.writeTo
 import kotlin.reflect.KClass
 
-class PacketVisitor(private val codeGenerator: CodeGenerator) : KSVisitorVoid() {
+class PacketVisitor(private val codeGenerator: CodeGenerator) :
+    KSVisitorVoid(apiFeatures = KSApiFeatures.ENABLE_ALL) {
     override fun visitClassDeclaration(classDeclaration: KSClassDeclaration, data: Unit) {
         val containingFile = classDeclaration.containingFile ?: return
         val packageName = classDeclaration.packageName.asString()
@@ -54,7 +56,7 @@ class PacketVisitor(private val codeGenerator: CodeGenerator) : KSVisitorVoid() 
                 objectBuilder
                     .addProperty(factoryClassBuilder.build())
                     .addFunction(buildFunBuilder.build())
-                    .build()
+                    .build(),
             )
             .build()
             .writeTo(codeGenerator, aggregating = false)

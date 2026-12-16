@@ -17,6 +17,7 @@ import com.walkertribe.ian.protocol.core.comm.CommsOutgoingPacket
 import com.walkertribe.ian.protocol.core.world.IntelPacket
 import com.walkertribe.ian.vesseldata.Taunt
 import java.util.concurrent.ConcurrentHashMap
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -83,8 +84,7 @@ class EnemiesManager {
 
     fun sendSurrenderBurst(enemy: EnemyEntry, viewModel: AgentViewModel) {
         with(viewModel) {
-            activateHaptic()
-            playSound(SoundEffect.BEEP_2)
+            hapticAndSound(sound = SoundEffect.BEEP_2)
             viewModelScope.launch {
                 val surrenderPacket =
                     CommsOutgoingPacket(enemy.enemy, EnemyMessage.WILL_YOU_SURRENDER, vesselData)
@@ -96,7 +96,7 @@ class EnemiesManager {
                     sendToServer(surrenderPacket)
                     enemy.pendingSurrenders = i
                     if (i > 0) {
-                        delay(surrenderBurstInterval.toLong())
+                        delay(surrenderBurstInterval.milliseconds)
                     }
                 }
             }

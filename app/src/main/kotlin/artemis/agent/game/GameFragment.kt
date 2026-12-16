@@ -80,8 +80,7 @@ class GameFragment : Fragment(R.layout.game_fragment) {
 
                 val gamePageSelectorButton = binding.gamePageSelectorButton
                 gamePageSelectorButton.setOnClickListener {
-                    viewModel.activateHaptic()
-                    viewModel.playSound(SoundEffect.BEEP_2)
+                    viewModel.hapticAndSound(sound = SoundEffect.BEEP_2)
                     root.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED)
                     popup.showAsDropDown(gamePageSelectorButton)
                     popup.update(it.left, it.top, it.measuredWidth, root.measuredHeight)
@@ -121,7 +120,7 @@ class GameFragment : Fragment(R.layout.game_fragment) {
                         ContextCompat.getColor(
                             binding.borderWarBackground.context,
                             status.backgroundColor,
-                        )
+                        ),
                     )
                     View.VISIBLE
                 } else {
@@ -205,11 +204,8 @@ class GameFragment : Fragment(R.layout.game_fragment) {
 
     private fun setupAlertButton() {
         binding.redAlertButton.setOnClickListener {
-            with(viewModel) {
-                activateHaptic()
-                playSound(SoundEffect.BEEP_1)
-                sendToServer(ToggleRedAlertPacket())
-            }
+            viewModel.hapticAndSound(sound = SoundEffect.BEEP_1)
+            viewModel.sendToServer(ToggleRedAlertPacket())
         }
 
         viewLifecycleOwner.collectLatestWhileStarted(viewModel.alertStatus) {
@@ -231,11 +227,8 @@ class GameFragment : Fragment(R.layout.game_fragment) {
         }
 
         binding.doubleAgentButton.setOnClickListener {
-            with(viewModel) {
-                activateHaptic()
-                playSound(SoundEffect.BEEP_1)
-                activateDoubleAgent()
-            }
+            viewModel.hapticAndSound(sound = SoundEffect.BEEP_1)
+            viewModel.activateDoubleAgent()
         }
     }
 
@@ -274,17 +267,17 @@ class GameFragment : Fragment(R.layout.game_fragment) {
 
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): GamePageViewHolder =
             GamePageViewHolder(
-                SelectorEntryBinding.inflate(LayoutInflater.from(parent.context), parent, false)
+                SelectorEntryBinding.inflate(LayoutInflater.from(parent.context), parent, false),
             )
 
         override fun onBindViewHolder(holder: GamePageViewHolder, position: Int) {
             pages[position].also { (page, flashing) ->
                 holder.bind(page, flashing)
                 holder.itemView.setOnClickListener {
-                    viewModel.activateHaptic()
-                    viewModel.playSound(
-                        if (viewModel.currentGamePage.value == page) SoundEffect.BEEP_2
-                        else SoundEffect.CONFIRMATION
+                    viewModel.hapticAndSound(
+                        sound =
+                            if (viewModel.currentGamePage.value == page) SoundEffect.BEEP_2
+                            else SoundEffect.CONFIRMATION,
                     )
                     if (page != Page.ALLIES) {
                         viewModel.focusedAlly.value = null

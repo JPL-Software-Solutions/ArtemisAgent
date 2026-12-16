@@ -8,9 +8,9 @@ plugins {
     alias(libs.plugins.dependency.analysis)
 }
 
-val sdkVersion: Int by rootProject.extra
-val minimumSdkVersion: Int by rootProject.extra
-val javaVersion: JavaVersion by rootProject.extra
+val sdkVersion = rootProject.extra["sdkVersion"] as Int
+val minimumSdkVersion = rootProject.extra["minimumSdkVersion"] as Int
+val javaVersion = rootProject.extra["javaVersion"] as JavaVersion
 
 extensions.configure<LibraryExtension> {
     namespace = "artemis.agent.konsist"
@@ -29,8 +29,6 @@ extensions.configure<LibraryExtension> {
         sourceCompatibility = javaVersion
         targetCompatibility = javaVersion
     }
-
-    lint.sarifReport = true
 
     tasks.withType<KotlinCompile>().configureEach {
         compilerOptions {
@@ -51,13 +49,28 @@ dependencies {
     testRuntimeOnly(libs.bundles.konsist.runtime)
 
     constraints {
+        androidLintTool(libs.asm) {
+            because("Version 9.11.1 patches four medium-level security vulnerabilities")
+        }
         androidLintTool(libs.bouncycastle) {
             because("Version 1.84 patches five moderate security vulnerabilities")
+        }
+        androidLintTool(libs.commons.codec) {
+            because("Version 1.23.0 patches a high-level security vulnerability")
         }
         androidLintTool(libs.commons.lang3) {
             because("Version 3.18 fixes an uncontrolled recursion error")
         }
+        androidLintTool(libs.fastinfoset) {
+            because("Version 2.1.2 patches a high-level security vulnerability")
+        }
+        androidLintTool(libs.guava) {
+            because("Version 33.7.2-android patches a high-level security vulnerability")
+        }
         androidLintTool(libs.httpclient) { because("Version 4.5.13 patches an XSS vulnerability") }
+        detekt(libs.kotlin.stdlib) {
+            because("Detekt CLI uses outdated, deprecated Kotlin version")
+        }
     }
 }
 

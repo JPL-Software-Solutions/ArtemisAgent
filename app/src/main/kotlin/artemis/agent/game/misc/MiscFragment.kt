@@ -126,19 +126,13 @@ class MiscFragment : Fragment(R.layout.misc_fragment) {
         fun bind(entry: AudioEntry, viewModel: AgentViewModel) {
             entryBinding.messageLabel.text = entry.title
             entryBinding.playButton.setOnClickListener {
-                with(viewModel) {
-                    activateHaptic()
-                    playSound(SoundEffect.BEEP_2)
-                    sendToServer(entry.playPacket)
-                }
+                viewModel.hapticAndSound(sound = SoundEffect.BEEP_2)
+                viewModel.sendToServer(entry.playPacket)
             }
             entryBinding.deleteButton.setOnClickListener {
-                with(viewModel) {
-                    activateHaptic()
-                    playSound(SoundEffect.BEEP_2)
-                    sendToServer(entry.dismissPacket)
-                    miscManager.dismissAudio(entry)
-                }
+                viewModel.hapticAndSound(sound = SoundEffect.BEEP_2)
+                viewModel.sendToServer(entry.dismissPacket)
+                viewModel.miscManager.dismissAudio(entry)
             }
         }
     }
@@ -152,7 +146,7 @@ class MiscFragment : Fragment(R.layout.misc_fragment) {
 
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): CommsAudioViewHolder =
             CommsAudioViewHolder(
-                AudioEntryBinding.inflate(LayoutInflater.from(parent.context), parent, false)
+                AudioEntryBinding.inflate(LayoutInflater.from(parent.context), parent, false),
             )
 
         override fun onBindViewHolder(holder: CommsAudioViewHolder, position: Int) {
@@ -189,11 +183,8 @@ class MiscFragment : Fragment(R.layout.misc_fragment) {
         fun bind(entry: CommsActionEntry, viewModel: AgentViewModel) {
             button.text = entry.label
             button.setOnClickListener {
-                with(viewModel) {
-                    activateHaptic()
-                    playSound(SoundEffect.BEEP_2)
-                    sendToServer(entry.clickPacket)
-                }
+                viewModel.hapticAndSound(sound = SoundEffect.BEEP_2)
+                viewModel.sendToServer(entry.clickPacket)
             }
         }
     }
@@ -211,7 +202,7 @@ class MiscFragment : Fragment(R.layout.misc_fragment) {
                         ContextThemeWrapper(
                             parent.context,
                             R.style.Widget_ArtemisAgent_Button_Yellow,
-                        )
+                        ),
                     )
                     .apply {
                         layoutParams =
@@ -219,7 +210,7 @@ class MiscFragment : Fragment(R.layout.misc_fragment) {
                                 RecyclerView.LayoutParams.MATCH_PARENT,
                                 RecyclerView.LayoutParams.WRAP_CONTENT,
                             )
-                    }
+                    },
             )
 
         override fun onBindViewHolder(holder: CommsActionViewHolder, position: Int) {

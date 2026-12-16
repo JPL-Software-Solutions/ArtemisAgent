@@ -2,9 +2,9 @@ import artemis.agent.gradle.configure
 import artemis.agent.gradle.configureTests
 
 plugins {
-    id("ian-library")
-    id("fixtures")
-    id("info.solidsoft.pitest")
+    alias(conventions.plugins.ian.library)
+    alias(conventions.plugins.fixtures)
+    alias(conventions.plugins.pitest)
 }
 
 configureTests()
@@ -25,8 +25,6 @@ dependencies {
     testImplementation(platform(libs.kotest.bom))
     testImplementation(libs.bundles.ian.vesseldata.test)
     testRuntimeOnly(libs.bundles.ian.test.runtime)
-
-    pitest(libs.bundles.arcmutate)
 
     pitest(projects.ian.enums)
     pitest(projects.ian.util)

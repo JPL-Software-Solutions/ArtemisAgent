@@ -26,8 +26,7 @@ class MainActivityTest : TestCase() {
     fun changelogTest() {
         run {
             MainScreen {
-                step("Accept permissions") { acceptPermissions(device) }
-
+                acceptPermissions()
                 step("Check that dialog showing changelog is visible") { assertChangelogOpen() }
             }
         }
@@ -54,12 +53,7 @@ class MainActivityTest : TestCase() {
     fun exitWarningTest() {
         run {
             mainScreenTest(false) {
-                scenario(
-                    ConnectScenario(
-                        ConnectFragmentTest.FAKE_SERVER_IP,
-                        activityScenarioRule.scenario,
-                    )
-                )
+                scenario(ConnectScenario(ConnectFragmentTest.FAKE_SERVER_IP))
 
                 step("Press back") { pressBack() }
 
