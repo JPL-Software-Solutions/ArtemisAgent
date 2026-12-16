@@ -21,7 +21,7 @@ ktfmt { kotlinLangStyle() }
 
 detekt {
     toolVersion = libs.versions.detekt.get()
-    basePath = projectDir.toString()
+    basePath = projectDir
     parallel = true
 }
 

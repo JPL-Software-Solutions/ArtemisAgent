@@ -1,6 +1,6 @@
 plugins {
     id("java-test-fixtures")
-    id("io.gitlab.arturbosch.detekt")
+    id("dev.detekt")
     id("org.jetbrains.kotlinx.kover")
 }
 

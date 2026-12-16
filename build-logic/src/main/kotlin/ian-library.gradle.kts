@@ -4,7 +4,7 @@ import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
 plugins {
     id("java-library")
     id("kotlin")
-    id("io.gitlab.arturbosch.detekt")
+    id("dev.detekt")
     id("com.autonomousapps.dependency-analysis")
 }
 
