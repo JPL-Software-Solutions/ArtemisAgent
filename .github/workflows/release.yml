@@ -134,13 +134,13 @@ jobs:
 
       - name: Set Firebase Project
         if: ${{ inputs.securityRequiredUpdate || inputs.artemisRequiredUpdate || inputs.artemisSoftUpdate }}
-        uses: w9jds/firebase-action@e4858a50087e63ea18ef9926e75b70bc1a1cf479 # v15.40.0
+        uses: w9jds/firebase-action@a0c53f38475b6886c69f4903e4a522893138f332 # v16.0.0
         with:
           args: use ${{ secrets.GCP_PROJECT }}
 
       - name: Get Firebase Remote Config
         if: ${{ inputs.securityRequiredUpdate || inputs.artemisRequiredUpdate || inputs.artemisSoftUpdate }}
-        uses: w9jds/firebase-action@e4858a50087e63ea18ef9926e75b70bc1a1cf479 # v15.40.0
+        uses: w9jds/firebase-action@a0c53f38475b6886c69f4903e4a522893138f332 # v16.0.0
         with:
           args: remoteconfig:get -o app/remote-config.json
 
@@ -174,7 +174,7 @@ jobs:
 
       - name: Publish Firebase Remote Config
         if: ${{ inputs.securityRequiredUpdate || inputs.artemisRequiredUpdate || inputs.artemisSoftUpdate }}
-        uses: w9jds/firebase-action@e4858a50087e63ea18ef9926e75b70bc1a1cf479 # v15.40.0
+        uses: w9jds/firebase-action@a0c53f38475b6886c69f4903e4a522893138f332 # v16.0.0
         with:
           args: deploy --only remoteconfig
 
