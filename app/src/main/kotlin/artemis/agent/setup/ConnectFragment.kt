@@ -14,6 +14,7 @@ import artemis.agent.AgentViewModel
 import artemis.agent.ConnectionStatus
 import artemis.agent.R
 import artemis.agent.UserSettingsSerializer.userSettings
+import artemis.agent.cpu.AgentConfig
 import artemis.agent.databinding.ConnectFragmentBinding
 import artemis.agent.databinding.fragmentViewBinding
 import artemis.agent.generic.GenericDataAdapter
@@ -85,7 +86,7 @@ class ConnectFragment : Fragment(R.layout.connect_fragment) {
     private fun prepareInfoLabels() {
         viewLifecycleOwner.collectLatestWhileStarted(binding.root.context.userSettings.data) {
             val isShowing = it.showNetworkInfo
-            viewModel.showingNetworkInfo = isShowing
+            AgentConfig.showingNetworkInfo = isShowing
 
             val visibility = if (isShowing) View.VISIBLE else View.GONE
             binding.addressLabel.visibility = visibility
@@ -120,15 +121,11 @@ class ConnectFragment : Fragment(R.layout.connect_fragment) {
 
         addressBar.setOnFocusChangeListener { _, hasFocus ->
             if (hasFocus) {
-                viewModel.activateHaptic()
-                viewModel.playSound(SoundEffect.BEEP_2)
+                viewModel.hapticAndSound(sound = SoundEffect.BEEP_2)
             }
         }
 
-        addressBar.setOnClickListener {
-            viewModel.activateHaptic()
-            viewModel.playSound(SoundEffect.BEEP_2)
-        }
+        addressBar.setOnClickListener { viewModel.hapticAndSound(sound = SoundEffect.BEEP_2) }
 
         viewLifecycleOwner.collectLatestWhileStarted(viewModel.connectionStatus) {
             binding.connectLabel.text = getString(it.stringId)
@@ -147,7 +144,7 @@ class ConnectFragment : Fragment(R.layout.connect_fragment) {
 
         addressBar.addTextChangedListener {
             if (playSoundsOnTextChange) {
-                viewModel.playSound(SoundEffect.BEEP_2)
+                viewModel.soundManager.play(SoundEffect.BEEP_2)
             } else {
                 playSoundsOnTextChange = true
             }
@@ -173,8 +170,7 @@ class ConnectFragment : Fragment(R.layout.connect_fragment) {
         val noServersLabel = binding.noServersLabel
 
         scanButton.setOnClickListener {
-            viewModel.activateHaptic()
-            viewModel.playSound(SoundEffect.BEEP_2)
+            viewModel.hapticAndSound(sound = SoundEffect.BEEP_2)
             hideKeyboard()
             checkForBroadcastAddress()
             viewModel.scanForServers(broadcastAddress)
@@ -194,7 +190,7 @@ class ConnectFragment : Fragment(R.layout.connect_fragment) {
                 noServersLabel.visibility = View.GONE
             } else {
                 if (playSoundOnScanFinished) {
-                    viewModel.playSound(SoundEffect.BEEP_1)
+                    viewModel.soundManager.play(SoundEffect.BEEP_1)
                 }
                 scanSpinner.visibility = View.GONE
                 noServersLabel.visibility =

@@ -111,7 +111,28 @@ extensions.configure<ApplicationExtension> {
         resValues = true
     }
 
-    tasks.preBuild.configure { dependsOn(":IAN:konsistCollect") }
+    val checkVesselData =
+        tasks.register("checkVesselData") {
+            group = "verification"
+            description = "Checks if the app has an Artemis vessel data XML file in its assets."
+
+            val xmlFilePaths =
+                files(
+                    "src/main/assets/dat/vesselData.xml",
+                    "src/main/assets/dat/vesselData.xml.gz",
+                )
+            inputs.files(xmlFilePaths)
+
+            doLast {
+                val found = xmlFilePaths.files.any { it.exists() }
+
+                if (!found) {
+                    throw GradleException("No vessel data XML file found in app's assets")
+                }
+            }
+        }
+
+    tasks.preBuild.configure { dependsOn(checkVesselData, ":IAN:konsistCollect") }
 }
 
 androidComponents {
@@ -192,6 +213,10 @@ dependencies {
 
         androidLintTool(libs.commons.lang3) {
             because("Version 3.18 fixes an uncontrolled recursion error")
+        }
+
+        androidLintTool(libs.fastinfoset) {
+            because("Version 2.1.2 patches a high-level security vulnerability")
         }
 
         implementation(libs.guava) {

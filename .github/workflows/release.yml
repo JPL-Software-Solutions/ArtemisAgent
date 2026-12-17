@@ -40,6 +40,8 @@ jobs:
           name: Dependency Analysis
         - file: android-lint.yml
           name: Android Lint
+        - file: snyk-security.yml
+          name: Snyk Security
     permissions: {}
     steps:
       - name: Get SHA of latest run
@@ -76,7 +78,7 @@ jobs:
           echo ${{ secrets.GOOGLE_SERVICES }} | base64 -d > ${{ github.workspace }}/app/google-services.json
 
       - name: Set up JDK 21
-        uses: actions/setup-java@77dd5b2ce225ea11469928ac317850245a74ae78 # v6.2.0
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           java-version-file: .tool-versions
           distribution: 'temurin'
@@ -84,7 +86,7 @@ jobs:
       # Configure Gradle for optimal use in GitHub Actions, including caching of downloaded dependencies.
       # See: https://github.com/gradle/actions/blob/main/setup-gradle/README.md
       - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
 
       - name: Read version from properties file
         uses: kurt-code/gha-properties@a2a0b14f87e2389e7b65fced95cef9d7cea2fc20 # v0.0.2
@@ -100,7 +102,7 @@ jobs:
 
       - name: Bump app version name
         id: nextVersionName
-        uses: cbrgm/semver-bump-action@5424d9b6ee57a615affff1f7df7b25a056039073 # v1.0.55
+        uses: cbrgm/semver-bump-action@7af850c1871d63f01a86a4fdb0c27a0b300e9cef # v1.0.56
         with:
           current-version: ${{ steps.version.outputs.versionName }}
           bump-level: ${{ inputs.versionBump }}
@@ -132,13 +134,13 @@ jobs:
 
       - name: Set Firebase Project
         if: ${{ inputs.securityRequiredUpdate || inputs.artemisRequiredUpdate || inputs.artemisSoftUpdate }}
-        uses: w9jds/firebase-action@613446dcc285a5102059fe40cdf29a09767a6ff9 # v15.35.0
+        uses: w9jds/firebase-action@e4858a50087e63ea18ef9926e75b70bc1a1cf479 # v15.40.0
         with:
           args: use ${{ secrets.GCP_PROJECT }}
 
       - name: Get Firebase Remote Config
         if: ${{ inputs.securityRequiredUpdate || inputs.artemisRequiredUpdate || inputs.artemisSoftUpdate }}
-        uses: w9jds/firebase-action@613446dcc285a5102059fe40cdf29a09767a6ff9 # v15.35.0
+        uses: w9jds/firebase-action@e4858a50087e63ea18ef9926e75b70bc1a1cf479 # v15.40.0
         with:
           args: remoteconfig:get -o app/remote-config.json
 
@@ -172,7 +174,7 @@ jobs:
 
       - name: Publish Firebase Remote Config
         if: ${{ inputs.securityRequiredUpdate || inputs.artemisRequiredUpdate || inputs.artemisSoftUpdate }}
-        uses: w9jds/firebase-action@613446dcc285a5102059fe40cdf29a09767a6ff9 # v15.35.0
+        uses: w9jds/firebase-action@e4858a50087e63ea18ef9926e75b70bc1a1cf479 # v15.40.0
         with:
           args: deploy --only remoteconfig
 
@@ -192,7 +194,7 @@ jobs:
 
       - name: Commit
         id: commit
-        uses: stefanzweifel/git-auto-commit-action@d0b01107b5db882071f96de5dd4b54961ea93f4c # v7.2.1
+        uses: stefanzweifel/git-auto-commit-action@ba8f12b1ba51822476f48735ae8e6308bd9f8be6 # v7.3.1
         with:
           commit_message: Release version ${{ steps.nextVersionName.outputs.new_version }}
           commit_options: "--no-verify --signoff"

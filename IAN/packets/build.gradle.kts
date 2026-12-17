@@ -1,6 +1,5 @@
 import artemis.agent.gradle.configure
 import artemis.agent.gradle.configureTests
-import artemis.agent.gradle.dependsOnKonsist
 
 plugins {
     alias(conventions.plugins.ian.library)
@@ -18,8 +17,6 @@ pitest {
 }
 
 kover.currentProject.instrumentation.excludedClasses.addAll("io.ktor.utils.io.*", "kotlinx.io.*")
-
-dependsOnKonsist()
 
 dependencies {
     compileOnly(projects.ian.annotations)
