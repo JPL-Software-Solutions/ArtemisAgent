@@ -60,7 +60,7 @@ GEM
     danger-rubocop (0.13.0)
       danger
       rubocop (~> 1.0)
-    drb (2.3.1)
+    drb (2.3.2)
     faraday (2.17.0)
       faraday-net_http (>= 2.0, < 3.6)
       json
@@ -200,7 +200,7 @@ CHECKSUMS
   danger-lgtm (1.1.1) sha256=0b453cb8566f4eeb364b2247f3b7ddc4b4d3d756644085dd25e080ba6983d1ff
   danger-plugin-api (1.0.0) sha256=a0f3f4f2c19fbdfb41db6015fe8ed5eeb2588dc71f2f78d580294c2b10f83bd3
   danger-rubocop (0.13.0) sha256=1ab32bfc7a1aeb217638d346c602afae875576da60273e2d15fb249cfeafce9c
-  drb (2.3.1) sha256=97bcea6914e9a796ba04985aee24d56252d56e42021d791d6335d4a839caf63d
+  drb (2.3.2) sha256=14c535ddc25c0a3eebace5b61d30697bd55762d6accf53fa95bca18109e318ef
   faraday (2.17.0) sha256=03133b59bf91442cc161eca7300b5c923024d2f67100b651baf584ce3d6c081d
   faraday-http-cache (3.0.1) sha256=fb8eb72f65a775a162bbe2eee552f29c90d433e70b935d0d3bca240d6d761450
   faraday-net_http (3.5.0) sha256=2e7094c34e38754ee048cc3df47376f8657005d9375f8473bce1c3b526a22e36
