@@ -69,7 +69,7 @@ GEM
       faraday (>= 0.8)
     faraday-net_http (3.5.0)
       net-http (~> 0.5)
-    git (6.1.1)
+    git (6.1.2)
       activesupport (>= 7.0.9)
       addressable (~> 2.9)
       logger (~> 1.6)
@@ -204,7 +204,7 @@ CHECKSUMS
   faraday (2.17.0) sha256=03133b59bf91442cc161eca7300b5c923024d2f67100b651baf584ce3d6c081d
   faraday-http-cache (3.0.1) sha256=fb8eb72f65a775a162bbe2eee552f29c90d433e70b935d0d3bca240d6d761450
   faraday-net_http (3.5.0) sha256=2e7094c34e38754ee048cc3df47376f8657005d9375f8473bce1c3b526a22e36
-  git (6.1.1) sha256=16faae6cc307810b6ff5e3180a0593baaecf473ab76f870edee3cecd2031f3f9
+  git (6.1.2) sha256=8bcabfd01345a0d17c16dfb7f9d6a3fe4c170946fa8150486cace368fce97515
   i18n (1.15.2) sha256=00f9eb62412fe593b2a65a97daa75300d37abb8f7202ec748e94b6d46a9dd1b5
   json (3.3.2) sha256=c0bb984ea82012f44b89384d10769b0898030c1068acc5f1cd1b4f2d7ff17759
   kramdown (2.6.1) sha256=fbef3479b69c875aacb118dde77a40d6cc3a91e2c1d505a4c3f3f9e92d142641
