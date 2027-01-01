@@ -102,7 +102,7 @@ jobs:
 
       - name: Bump app version name
         id: nextVersionName
-        uses: cbrgm/semver-bump-action@7af850c1871d63f01a86a4fdb0c27a0b300e9cef # v1.0.56
+        uses: cbrgm/semver-bump-action@a08ba3ee2d4c40938fff58a04c1ec128588f142d # v1.0.57
         with:
           current-version: ${{ steps.version.outputs.versionName }}
           bump-level: ${{ inputs.versionBump }}
